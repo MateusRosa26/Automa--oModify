@@ -1,0 +1,110 @@
+'use server'
+
+import { createClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+import type { IdeaOrigin, IdeaStatus, IdeaReference } from '@/types/database'
+
+export async function createIdea(formData: {
+  title: string
+  description: string | null
+  origin: IdeaOrigin
+  references: IdeaReference[]
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const { data: idea, error } = await supabase.from('ideas').insert({
+    title: formData.title,
+    description: formData.description,
+    origin: formData.origin,
+    references: formData.references,
+    created_by: user.id,
+  }).select('id').single()
+
+  if (error) throw new Error(error.message)
+
+  if (idea) {
+    await supabase.from('audit_log').insert({
+      user_id: user.id,
+      action: 'created idea',
+      entity_type: 'ideas',
+      entity_id: (idea as { id: string }).id,
+    })
+  }
+
+  revalidatePath('/dashboard/ideas')
+}
+
+export async function updateIdeaStatus(ideaId: string, status: IdeaStatus) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const { error } = await supabase
+    .from('ideas')
+    .update({ status })
+    .eq('id', ideaId)
+
+  if (error) throw new Error(error.message)
+
+  await supabase.from('audit_log').insert({
+    user_id: user.id,
+    action: `idea status changed to ${status}`,
+    entity_type: 'ideas',
+    entity_id: ideaId,
+  })
+
+  revalidatePath('/dashboard/ideas')
+}
+
+export async function addComment(ideaId: string, content: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const { error } = await supabase.from('idea_comments').insert({
+    idea_id: ideaId,
+    user_id: user.id,
+    content,
+  })
+
+  if (error) throw new Error(error.message)
+  revalidatePath('/dashboard/ideas')
+}
+
+export async function promoteIdeaToPost(ideaId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const { data: idea } = await supabase
+    .from('ideas')
+    .select('title')
+    .eq('id', ideaId)
+    .single()
+
+  if (!idea) throw new Error('Idea not found')
+
+  const { data: post, error } = await supabase.from('posts').insert({
+    title: (idea as { title: string }).title,
+    platforms: [],
+    status: 'draft',
+    sync_source: 'dashboard',
+    created_by: user.id,
+  }).select('id').single()
+
+  if (error) throw new Error(error.message)
+
+  if (post) {
+    await supabase.from('audit_log').insert({
+      user_id: user.id,
+      action: `promoted idea to post`,
+      entity_type: 'posts',
+      entity_id: (post as { id: string }).id,
+    })
+  }
+
+  revalidatePath('/dashboard/ideas')
+  revalidatePath('/dashboard/calendar')
+}
