@@ -111,7 +111,7 @@ create table public.ideas (
   description  text,
   origin       idea_origin not null default 'team',
   status       idea_status not null default 'idea',
-  references   jsonb default '[]',
+  "references" jsonb default '[]',
   created_by   uuid not null references public.users(id),
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()

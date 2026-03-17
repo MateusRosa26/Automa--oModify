@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Instagram, Facebook, Twitter, Youtube, ExternalLink, ChevronDown } from 'lucide-react'
+import { Instagram, Facebook, Twitter, Youtube, ExternalLink, ChevronDown, Trash2 } from 'lucide-react'
 import type { PostRow } from '@/types/database'
-import { updatePostStatus } from '@/app/actions/posts'
+import { updatePostStatus, deletePost } from '@/app/actions/posts'
 
 const PLATFORM_ICONS: Record<string, React.ReactNode> = {
   instagram: <Instagram className="w-3 h-3" />,
@@ -108,6 +108,17 @@ export function PostCard({ post, canEdit }: PostCardProps) {
               <ExternalLink className="w-3 h-3" /> Criativo
             </a>
           )}
+          <button
+            onClick={async () => {
+              if (!confirm('Excluir este post?')) return
+              setLoading(true)
+              try { await deletePost(post.id) } finally { setLoading(false) }
+            }}
+            disabled={loading}
+            className="text-xs text-red-500 hover:text-red-700 px-2 py-1 rounded hover:bg-red-50 disabled:opacity-50 ml-auto"
+          >
+            <Trash2 className="w-3 h-3" />
+          </button>
         </div>
       )}
     </div>

@@ -20,11 +20,14 @@ export default async function DashboardLayout({
     .single()
 
   const profile = data as UserRow | null
-  if (!profile) redirect('/auth/login')
+
+  // If profile not found, show minimal layout instead of redirect loop
+  const role = profile?.role ?? 'operator'
+  const name = profile?.name ?? user.email ?? 'Usuário'
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <Sidebar userRole={profile.role} userName={profile.name} />
+      <Sidebar userRole={role} userName={name} />
       <main className="flex-1 ml-60 p-8">
         {children}
       </main>

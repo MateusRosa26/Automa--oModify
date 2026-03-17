@@ -23,20 +23,24 @@ export async function proxy(request: NextRequest) {
     }
   )
 
+  // Refresh session — IMPORTANT: must call getUser() to refresh auth tokens
   const { data: { user } } = await supabase.auth.getUser()
 
-  const isAuthRoute = request.nextUrl.pathname.startsWith('/auth')
-  const isPublicRoute = request.nextUrl.pathname === '/'
+  const pathname = request.nextUrl.pathname
+  const isAuthRoute = pathname.startsWith('/auth')
+  const isPublicRoute = pathname === '/'
 
+  // Not logged in and trying to access protected route → login
   if (!user && !isAuthRoute && !isPublicRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
     return NextResponse.redirect(url)
   }
 
+  // Logged in and on auth route → dashboard
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = '/dashboard/calendar'
     return NextResponse.redirect(url)
   }
 

@@ -19,7 +19,7 @@ export async function createPost(formData: {
   const { data: post, error } = await supabase.from('posts').insert({
     title: formData.title,
     platforms: formData.platforms,
-    scheduled_at: formData.scheduledAt,
+    scheduled_at: formData.scheduledAt ? new Date(formData.scheduledAt).toISOString() : null,
     assigned_to: formData.assignedTo,
     creative_url: formData.creativeUrl,
     status: formData.status,
