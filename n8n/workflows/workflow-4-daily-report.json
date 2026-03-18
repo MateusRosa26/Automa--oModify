@@ -1,0 +1,287 @@
+{
+  "name": "[4] Daily Report 8AM",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co',\n    supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6dmZ3aHV3ZWtwdmZlcmd2dW1xIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MzQwODA0OCwiZXhwIjoyMDg4OTg0MDQ4fQ.RKGLUZDtiaaFNCPUub47GtGLu9bpS41fFhldbT5hy6E',\n    resendKey: 're_Q5ghT7bm_76WQfEN6XxKgNif9s1Z7KPXY',\n    resendFrom: 'reports@seudominio.com',\n    whatsappToken: 'SEU_WHATSAPP_TOKEN',\n    whatsappPhoneId: 'SEU_PHONE_NUMBER_ID',\n  }\n}];"
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/meta_campaign_snapshots",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.supabaseKey }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "=eq.{{ $now.minus({days: 1}).toFormat('yyyy-MM-dd') }}"
+            },
+            {
+              "name": "select",
+              "value": "campaign_name,spend,reach,clicks,conversions,cpm,cpc"
+            },
+            {
+              "name": "order",
+              "value": "spend.desc"
+            }
+          ]
+        }
+      },
+      "id": "fetch-yesterday",
+      "name": "Fetch Snapshots Yesterday",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, -100]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/meta_campaign_snapshots",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.supabaseKey }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "=eq.{{ $now.minus({days: 2}).toFormat('yyyy-MM-dd') }}"
+            },
+            {
+              "name": "select",
+              "value": "campaign_name,spend,reach,clicks,conversions,cpm,cpc"
+            }
+          ]
+        }
+      },
+      "id": "fetch-day-before",
+      "name": "Fetch Snapshots Day Before",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 100]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/users",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.supabaseKey }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "select",
+              "value": "name,email,whatsapp"
+            }
+          ]
+        }
+      },
+      "id": "fetch-users",
+      "name": "Fetch Users",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const today = $('Fetch Snapshots Yesterday').all();\nconst yesterday = $('Fetch Snapshots Day Before').all();\n\nconst totalSpend = today.reduce((s, i) => s + (i.json.spend ?? 0), 0);\nconst totalClicks = today.reduce((s, i) => s + (i.json.clicks ?? 0), 0);\nconst totalConversions = today.reduce((s, i) => s + (i.json.conversions ?? 0), 0);\n\nconst prevSpend = yesterday.reduce((s, i) => s + (i.json.spend ?? 0), 0);\nconst spendDiff = prevSpend > 0 ? ((totalSpend - prevSpend) / prevSpend * 100).toFixed(1) : 'N/A';\n\nconst date = $now.minus({days: 1}).toFormat('dd/MM/yyyy');\n\nconst campaignLines = today.map(i =>\n  `• ${i.json.campaign_name}: R$${i.json.spend.toFixed(2)} | ${i.json.clicks} cliques | ${i.json.conversions} conv.`\n).join('\\n');\n\nconst emailHtml = `\n<h2>Relatório Meta Ads — ${date}</h2>\n<table>\n  <tr><td><b>Gasto total:</b></td><td>R$ ${totalSpend.toFixed(2)} (${spendDiff}% vs ontem)</td></tr>\n  <tr><td><b>Cliques:</b></td><td>${totalClicks}</td></tr>\n  <tr><td><b>Conversões:</b></td><td>${totalConversions}</td></tr>\n</table>\n<h3>Por campanha:</h3>\n<pre>${campaignLines}</pre>\n`;\n\nconst whatsappText = `📊 *Relatório Meta Ads — ${date}*\\n\\n💰 Gasto: R$${totalSpend.toFixed(2)} (${spendDiff}%)\\n👆 Cliques: ${totalClicks}\\n✅ Conversões: ${totalConversions}\\n\\n${campaignLines}`;\n\nreturn [{ json: { emailHtml, whatsappText, date } }];"
+      },
+      "id": "build-report",
+      "name": "Build Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const users = $('Fetch Users').all();\nconst emails = users.map(u => u.json.email).filter(Boolean);\nreturn [{ json: { emails } }];"
+      },
+      "id": "extract-emails",
+      "name": "Extract Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, -100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.resendKey }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"from\": \"{{ $('Config').item.json.resendFrom }}\",\n  \"to\": {{ JSON.stringify($('Extract Emails').item.json.emails) }},\n  \"subject\": \"📊 Relatório Meta Ads — {{ $('Build Report').item.json.date }}\",\n  \"html\": {{ JSON.stringify($('Build Report').item.json.emailHtml) }}\n}"
+      },
+      "id": "send-email",
+      "name": "Send Email (Resend)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, -100],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000
+    },
+    {
+      "parameters": {
+        "jsCode": "const users = $('Fetch Users').all();\nconst withWhatsapp = users.filter(u => u.json.whatsapp);\nreturn withWhatsapp.map(u => ({ json: { name: u.json.name, whatsapp: u.json.whatsapp } }));"
+      },
+      "id": "filter-whatsapp",
+      "name": "Filter WhatsApp Users",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('Config').item.json.whatsappPhoneId }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.whatsappToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.whatsapp }}\",\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": {{ JSON.stringify($('Build Report').item.json.whatsappText) }}\n  }\n}"
+      },
+      "id": "send-whatsapp",
+      "name": "Send WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 300000
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [{ "node": "Config", "type": "main", "index": 0 }]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          { "node": "Fetch Snapshots Yesterday", "type": "main", "index": 0 },
+          { "node": "Fetch Snapshots Day Before", "type": "main", "index": 0 },
+          { "node": "Fetch Users", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Fetch Snapshots Yesterday": {
+      "main": [
+        [{ "node": "Build Report", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Snapshots Day Before": {
+      "main": [
+        [{ "node": "Build Report", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Users": {
+      "main": [
+        [{ "node": "Build Report", "type": "main", "index": 0 }]
+      ]
+    },
+    "Build Report": {
+      "main": [
+        [
+          { "node": "Extract Emails", "type": "main", "index": 0 },
+          { "node": "Filter WhatsApp Users", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Extract Emails": {
+      "main": [
+        [{ "node": "Send Email (Resend)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Filter WhatsApp Users": {
+      "main": [
+        [{ "node": "Send WhatsApp", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}

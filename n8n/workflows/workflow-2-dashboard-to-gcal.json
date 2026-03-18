@@ -1,0 +1,201 @@
+{
+  "name": "[2] Dashboard → Google Calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "posts-sync",
+        "options": {}
+      },
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "posts-sync"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co',\n    supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6dmZ3aHV3ZWtwdmZlcmd2dW1xIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MzQwODA0OCwiZXhwIjoyMDg4OTg0MDQ4fQ.RKGLUZDtiaaFNCPUub47GtGLu9bpS41fFhldbT5hy6E',\n    googleCalendarId: 'SEU_GOOGLE_CALENDAR_ID',\n    webhookSecret: 'SEU_WEBHOOK_SECRET',\n  }\n}];"
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "filter-dashboard",
+              "leftValue": "={{ $('Webhook').item.json.body.record.sync_source }}",
+              "rightValue": "dashboard",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "filter-dashboard",
+      "name": "Is Dashboard Source?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-event-id",
+              "leftValue": "={{ $('Webhook').item.json.body.record.google_event_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "has-event-id",
+      "name": "Has Google Event ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [660, -100]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Config').item.json.googleCalendarId }}",
+          "mode": "id"
+        },
+        "eventId": "={{ $('Webhook').item.json.body.record.google_event_id }}",
+        "start": "={{ $('Webhook').item.json.body.record.scheduled_at }}",
+        "end": "={{ DateTime.fromISO($('Webhook').item.json.body.record.scheduled_at).plus({hours: 1}).toISO() }}",
+        "additionalFields": {
+          "summary": "={{ $('Webhook').item.json.body.record.title }}",
+          "description": "=Plataformas: {{ ($('Webhook').item.json.body.record.platforms ?? []).join(', ') }}\nStatus: {{ $('Webhook').item.json.body.record.status }}"
+        }
+      },
+      "id": "update-event",
+      "name": "Update Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1,
+      "position": [920, -200],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "CONFIGURE_CREDENTIAL_ID",
+          "name": "Google Calendar OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $('Config').item.json.googleCalendarId }}",
+          "mode": "id"
+        },
+        "start": "={{ $('Webhook').item.json.body.record.scheduled_at }}",
+        "end": "={{ DateTime.fromISO($('Webhook').item.json.body.record.scheduled_at).plus({hours: 1}).toISO() }}",
+        "additionalFields": {
+          "summary": "={{ $('Webhook').item.json.body.record.title }}",
+          "description": "=Plataformas: {{ ($('Webhook').item.json.body.record.platforms ?? []).join(', ') }}\nStatus: {{ $('Webhook').item.json.body.record.status }}"
+        }
+      },
+      "id": "create-event",
+      "name": "Create Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1,
+      "position": [920, 0],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "CONFIGURE_CREDENTIAL_ID",
+          "name": "Google Calendar OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/posts?id=eq.{{ $('Webhook').item.json.body.record.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"google_event_id\": \"{{ $('Create Event').item.json.id }}\"\n}"
+      },
+      "id": "save-event-id",
+      "name": "Save Event ID to Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1140, 0]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [{ "node": "Config", "type": "main", "index": 0 }]
+      ]
+    },
+    "Config": {
+      "main": [
+        [{ "node": "Is Dashboard Source?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Is Dashboard Source?": {
+      "main": [
+        [{ "node": "Has Google Event ID?", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Has Google Event ID?": {
+      "main": [
+        [{ "node": "Update Event", "type": "main", "index": 0 }],
+        [{ "node": "Create Event", "type": "main", "index": 0 }]
+      ]
+    },
+    "Create Event": {
+      "main": [
+        [{ "node": "Save Event ID to Supabase", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}

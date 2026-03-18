@@ -1,0 +1,243 @@
+{
+  "name": "[1] Google Calendar → Dashboard",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "calendar": {
+          "__rl": true,
+          "value": "SEU_GOOGLE_CALENDAR_ID",
+          "mode": "id"
+        },
+        "triggerOn": "eventCreatedOrUpdated"
+      },
+      "id": "gcal-trigger",
+      "name": "Google Calendar Trigger",
+      "type": "n8n-nodes-base.googleCalendarTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 0],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "CONFIGURE_CREDENTIAL_ID",
+          "name": "Google Calendar OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co',\n    supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6dmZ3aHV3ZWtwdmZlcmd2dW1xIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MzQwODA0OCwiZXhwIjoyMDg4OTg0MDQ4fQ.RKGLUZDtiaaFNCPUub47GtGLu9bpS41fFhldbT5hy6E',\n    adminUserId: 'ID_DO_USUARIO_ADMIN',\n  }\n}];"
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/posts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.supabaseKey }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "google_event_id",
+              "value": "=eq.{{ $('Google Calendar Trigger').item.json.id }}"
+            },
+            {
+              "name": "select",
+              "value": "id,sync_source"
+            }
+          ]
+        }
+      },
+      "id": "check-existing",
+      "name": "Check Existing Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "post-exists",
+              "leftValue": "={{ $json.length ?? 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "post-exists",
+      "name": "Post Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "is-google-source",
+              "leftValue": "={{ $('Check Existing Post').item.json[0].sync_source }}",
+              "rightValue": "google",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "is-google-source",
+      "name": "Source is Google?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [880, -100]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/posts?google_event_id=eq.{{ $('Google Calendar Trigger').item.json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"title\": {{ JSON.stringify($('Google Calendar Trigger').item.json.summary ?? 'Sem título') }},\n  \"scheduled_at\": \"{{ $('Google Calendar Trigger').item.json.start?.dateTime ?? $('Google Calendar Trigger').item.json.start?.date }}\",\n  \"sync_source\": \"google\"\n}"
+      },
+      "id": "update-post",
+      "name": "Update Post in Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, -200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/posts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"title\": {{ JSON.stringify($('Google Calendar Trigger').item.json.summary ?? 'Sem título') }},\n  \"platforms\": [],\n  \"status\": \"draft\",\n  \"scheduled_at\": \"{{ $('Google Calendar Trigger').item.json.start?.dateTime ?? $('Google Calendar Trigger').item.json.start?.date }}\",\n  \"google_event_id\": \"{{ $('Google Calendar Trigger').item.json.id }}\",\n  \"sync_source\": \"google\",\n  \"created_by\": \"{{ $('Config').item.json.adminUserId }}\"\n}"
+      },
+      "id": "create-post",
+      "name": "Create Post in Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 200]
+    },
+    {
+      "parameters": {},
+      "id": "stop-loop",
+      "name": "Stop (Loop Prevention)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1100, -50]
+    }
+  ],
+  "connections": {
+    "Google Calendar Trigger": {
+      "main": [
+        [{ "node": "Config", "type": "main", "index": 0 }]
+      ]
+    },
+    "Config": {
+      "main": [
+        [{ "node": "Check Existing Post", "type": "main", "index": 0 }]
+      ]
+    },
+    "Check Existing Post": {
+      "main": [
+        [{ "node": "Post Exists?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Post Exists?": {
+      "main": [
+        [{ "node": "Source is Google?", "type": "main", "index": 0 }],
+        [{ "node": "Create Post in Supabase", "type": "main", "index": 0 }]
+      ]
+    },
+    "Source is Google?": {
+      "main": [
+        [{ "node": "Update Post in Supabase", "type": "main", "index": 0 }],
+        [{ "node": "Stop (Loop Prevention)", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}

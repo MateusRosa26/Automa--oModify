@@ -1,0 +1,179 @@
+{
+  "name": "[3] Meta Ads Daily Poll",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 0,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co',\n    supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6dmZ3aHV3ZWtwdmZlcmd2dW1xIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MzQwODA0OCwiZXhwIjoyMDg4OTg0MDQ4fQ.RKGLUZDtiaaFNCPUub47GtGLu9bpS41fFhldbT5hy6E',\n    metaToken: 'SEU_META_TOKEN',\n    metaAccountId: 'act_SEU_ACCOUNT_ID',\n  }\n}];"
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('Config').item.json.metaAccountId }}/campaigns",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,status,daily_budget"
+            },
+            {
+              "name": "filtering",
+              "value": "[{\"field\":\"effective_status\",\"operator\":\"IN\",\"value\":[\"ACTIVE\",\"PAUSED\"]}]"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Config').item.json.metaToken }}"
+            }
+          ]
+        }
+      },
+      "id": "fetch-campaigns",
+      "name": "Fetch Active Campaigns",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.item.json.data ?? [];\nreturn items.map(c => ({ json: c }));"
+      },
+      "id": "split-campaigns",
+      "name": "Split Campaigns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.facebook.com/v19.0/{{ $json.id }}/insights",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "spend,reach,impressions,clicks,actions,cpm,cpc"
+            },
+            {
+              "name": "date_preset",
+              "value": "yesterday"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Config').item.json.metaToken }}"
+            }
+          ]
+        }
+      },
+      "id": "fetch-insights",
+      "name": "Fetch Campaign Insights",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const campaign = $('Split Campaigns').item.json;\nconst insights = $input.item.json.data?.[0] ?? {};\nconst actions = insights.actions ?? [];\nconst conversions = actions\n  .filter(a => a.action_type === 'purchase' || a.action_type === 'lead')\n  .reduce((sum, a) => sum + parseInt(a.value ?? '0'), 0);\n\nconst today = new Date();\ntoday.setDate(today.getDate() - 1);\nconst date = today.toISOString().split('T')[0];\n\nreturn {\n  json: {\n    campaign_id: campaign.id,\n    campaign_name: campaign.name,\n    date,\n    spend: parseFloat(insights.spend ?? '0'),\n    reach: parseInt(insights.reach ?? '0'),\n    impressions: parseInt(insights.impressions ?? '0'),\n    clicks: parseInt(insights.clicks ?? '0'),\n    conversions,\n    cpm: parseFloat(insights.cpm ?? '0'),\n    cpc: parseFloat(insights.cpc ?? '0'),\n    fetched_at: new Date().toISOString(),\n  }\n};"
+      },
+      "id": "prepare-payload",
+      "name": "Prepare Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/meta_campaign_snapshots",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').item.json.supabaseKey }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "upsert-snapshot",
+      "name": "Upsert Snapshot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, 0]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [{ "node": "Config", "type": "main", "index": 0 }]
+      ]
+    },
+    "Config": {
+      "main": [
+        [{ "node": "Fetch Active Campaigns", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Active Campaigns": {
+      "main": [
+        [{ "node": "Split Campaigns", "type": "main", "index": 0 }]
+      ]
+    },
+    "Split Campaigns": {
+      "main": [
+        [{ "node": "Fetch Campaign Insights", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Campaign Insights": {
+      "main": [
+        [{ "node": "Prepare Payload", "type": "main", "index": 0 }]
+      ]
+    },
+    "Prepare Payload": {
+      "main": [
+        [{ "node": "Upsert Snapshot", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}
