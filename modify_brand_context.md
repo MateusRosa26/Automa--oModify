@@ -213,7 +213,7 @@ Escala progressiva gerada automaticamente com base em materiais, acabamento e co
 
 ### Arquitetura de automação
 - Agentes Claude API conectados via n8n Cloud
-- Banco de dados: Supabase — schema `modify_automation`
+- Banco de dados: Supabase — schema `public`
 - Pipeline: análise de Meta Ads → geração de conteúdo → agendamento
 - Escopo: calendário editorial, criação de copy, análise de tráfego pago, relatórios
 

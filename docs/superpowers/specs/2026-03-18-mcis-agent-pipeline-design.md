@@ -31,12 +31,13 @@ Pipeline de 8 agentes de IA orquestrados via n8n Cloud, utilizando Claude Sonnet
 
 ## 2. Arquitetura de Workflows
 
-### 2 Workflows
+### 3 Workflows
 
 | Workflow | Trigger | Frequência | Agentes |
 |---|---|---|---|
 | **[5] Metas Mensais** | Manual → Schedule (1° dia útil, 7h) | Mensal | Agent 0 |
 | **[6] Pipeline Quinzenal** | Manual → Schedule (seg semanas 1+3, 6h) | Quinzenal | Agents 1A, 1B, 1C, 2, 2R, 3, 4A, 4B |
+| **[7] Regeneração** | Webhook (chamado pelo dashboard) | Sob demanda | Agent 3 ou 4A (conforme payload) |
 
 ### Fluxo de dados
 
@@ -86,9 +87,10 @@ Workflow 6 → content_cycles.agent_outputs → generated_ideas → image_variat
 
 ### Aprovação
 
-O operador vê as metas propostas em `/dashboard/goals`:
-- **Aprovar** — metas entram em vigor para o próximo ciclo quinzenal
-- **Editar** — ajusta valores e salva (feedback implícito para o próximo mês)
+O operador vê as metas propostas em `/dashboard/goals`. O ato de **salvar** (com ou sem edições) constitui a aprovação — não há coluna `approval_status` separada. O Workflow 6 verifica que existe uma meta para o mês corrente antes de prosseguir (`SELECT * FROM monthly_goals WHERE month = current_month`). Se não existir, o workflow para com alerta.
+
+- **Salvar como está** — aprova as metas propostas pelo agente
+- **Editar e salvar** — ajusta valores (feedback implícito para o próximo mês)
 
 ---
 
@@ -111,9 +113,10 @@ O operador vê as metas propostas em `/dashboard/goals`:
 ### BLOCO 1 — Pesquisa + Métricas
 
 **Agent 1A (Análise de Métricas):**
-- Input: últimos 60 dias de `meta_campaign_snapshots` + últimos 30 posts com performance
-- Claude analisa: formatos que performaram melhor, melhores horários, pilares com mais engajamento
+- Input: últimos 60 dias de `meta_campaign_snapshots` (dados de campanha: spend, reach, clicks, conversions)
+- Claude analisa: quais campanhas performaram melhor, tendências de gasto/alcance, padrões de conversão
 - Output: JSON com análise de performance
+- > Nota: métricas por post individual (likes, saves, comments) não estão disponíveis no schema atual. Agent 1A trabalha com dados de campanha agregados. Uma tabela `post_performance` pode ser adicionada futuramente para análise per-post.
 
 **Agent 1B (Contexto Externo):**
 - Input: mês atual, datas comemorativas próximas 2 semanas, brand context
@@ -181,8 +184,12 @@ Cada prompt inclui:
 **Passo 2 — 3 chamadas ao fal.ai (Flux.1 Pro):**
 - Cada prompt → 1 imagem 1080x1080 (formato Instagram)
 
-**Passo 3 — Salva em `image_variations`:**
-- 3 registros por ideia com `variation_number` 1-3 e `prompt_used`
+**Passo 3 — Upload para Supabase Storage:**
+- fal.ai retorna URLs temporárias — o workflow deve baixar cada imagem e fazer upload para Supabase Storage (bucket `content-images`)
+- A URL permanente do Supabase Storage é salva em `image_url`
+
+**Passo 4 — Salva em `image_variations`:**
+- 3 registros por ideia com `variation_number` 1-3, `prompt_used` e `image_url` permanente
 
 ### BLOCO 6 — Revisão de Qualidade (Agent 4B)
 
@@ -213,12 +220,38 @@ Cada prompt inclui:
 
 ## 6. Regeneração e Aprimoramento
 
+### Workflow [7] Regeneração — Webhook
+
+Um terceiro workflow pequeno que recebe chamadas do dashboard para regenerar conteúdo:
+
+**Trigger:** Webhook (`POST /content-regenerate`)
+
+**Payload esperado:**
+```json
+{
+  "action": "regenerate_copy" | "regenerate_image" | "generate_images",
+  "entity_id": "uuid da idea ou image_variation",
+  "feedback_type": ["tom inadequado", "fora da paleta"],
+  "feedback_notes": "Texto livre do operador"
+}
+```
+
+**Fluxo:**
+```
+[Webhook] → [Config] → [IF: qual action?]
+    → regenerate_copy: [Fetch idea + feedback] → [Claude: Agent 3 com feedback] → [Update generated_ideas]
+    → regenerate_image: [Fetch image + idea + feedback] → [Claude: novo prompt] → [fal.ai: 3 variações] → [Upload Supabase Storage] → [Update image_variations]
+    → generate_images: [Fetch idea rank 2/3] → [Claude: gerar prompts] → [fal.ai: 3 variações] → [Upload Supabase Storage] → [Insert image_variations]
+```
+
+O dashboard chama este webhook via server action quando o operador clica "Regenerar" ou quando promove uma ideia rank 2/3 que ainda não tem imagens.
+
 ### Ações disponíveis no dashboard para cada ideia
 
 | Ação | O que acontece |
 |---|---|
 | **Aprovar** | Ideia marcada como aprovada, pode ser promovida a post |
-| **Rejeitar + Regenerar** | Feedback salvo → webhook dispara re-execução do Agent 3 (Copy) ou Agent 4A (Imagem) com feedback no prompt → nova versão, `iteration_count` +1 |
+| **Rejeitar + Regenerar** | Feedback salvo em `agent_feedback` → server action chama Workflow 7 webhook com `action: "regenerate_copy"` ou `"regenerate_image"` → nova versão, `iteration_count` +1 |
 | **Aprimorar** | Operador edita copy/título diretamente no dashboard (sem re-passar pelo agente) — para ajustes finos |
 
 ### Contexto de regeneração
@@ -228,6 +261,7 @@ O agente recebe na re-execução:
 - O feedback do operador (categorias predefinidas + texto livre)
 - Histórico de rejeições anteriores dessa ideia (se `iteration_count` > 1)
 - Máximo 3 regenerações — depois alerta para intervenção manual
+- Guard: server action verifica `iteration_count < 3` antes de chamar o webhook
 
 ### Categorias de feedback predefinidas
 
@@ -305,9 +339,38 @@ Para imagens:
 
 ---
 
-## 10. Tabelas do Banco de Dados
+## 10. Migração Adicional Necessária (003)
 
-Todas já existem e estão aplicadas no Supabase:
+Uma pequena migration é necessária antes da implementação:
+
+```sql
+-- 003_mcis_pipeline_additions.sql
+
+-- 1. Adicionar updated_at + trigger em content_cycles (faltou na 002)
+ALTER TABLE public.content_cycles ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
+CREATE TRIGGER content_cycles_updated_at
+  BEFORE UPDATE ON public.content_cycles
+  FOR EACH ROW EXECUTE PROCEDURE public.set_updated_at();
+
+-- 2. Adicionar check constraint para max 3 iterações
+ALTER TABLE public.generated_ideas ADD CONSTRAINT generated_ideas_max_iterations CHECK (iteration_count <= 3);
+ALTER TABLE public.image_variations ADD CONSTRAINT image_variations_max_iterations CHECK (iteration_count <= 3);
+
+-- 3. Criar bucket de storage para imagens geradas
+INSERT INTO storage.buckets (id, name, public) VALUES ('content-images', 'content-images', true);
+
+-- 4. Policy para acesso público de leitura nas imagens
+CREATE POLICY "content-images: public read" ON storage.objects
+  FOR SELECT USING (bucket_id = 'content-images');
+
+-- 5. Policy para service role escrever imagens
+CREATE POLICY "content-images: service write" ON storage.objects
+  FOR INSERT WITH CHECK (bucket_id = 'content-images');
+```
+
+## 11. Tabelas do Banco de Dados
+
+Todas já existem e estão aplicadas no Supabase (+ migration 003 acima):
 
 | Tabela | Uso no pipeline |
 |---|---|
@@ -322,7 +385,7 @@ Todas já existem e estão aplicadas no Supabase:
 
 ---
 
-## 11. APIs e Credenciais
+## 12. APIs e Credenciais
 
 | API | Endpoint | Auth |
 |---|---|---|
@@ -333,7 +396,7 @@ Todas já existem e estão aplicadas no Supabase:
 
 ---
 
-## 12. Referências
+## 13. Referências
 
 - Brand context: `modify_brand_context.md`
 - Database schema: `supabase/migrations/001_initial_schema.sql` + `002_mcis_schema.sql`
