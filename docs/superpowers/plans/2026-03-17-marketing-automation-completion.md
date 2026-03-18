@@ -265,7 +265,28 @@
 
 ### Task 5: Criar credenciais no n8n
 
-- [ ] **Step 1: Criar credencial HTTP Request para Meta Ads**
+- [ ] **Step 1: Criar o nó Config (substitui Variables no plano free)**
+
+  Em **cada workflow**, adicione um nó `Code` imediatamente após o trigger, com nome `Config`:
+
+  ```javascript
+  return [{
+    json: {
+      supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co',
+      supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6dmZ3aHV3ZWtwdmZlcmd2dW1xIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MzQwODA0OCwiZXhwIjoyMDg4OTg0MDQ4fQ.RKGLUZDtiaaFNCPUub47GtGLu9bpS41fFhldbT5hy6E',
+      metaToken: 'SEU_META_TOKEN',
+      metaAccountId: 'act_SEU_ACCOUNT_ID',
+      resendKey: 're_Q5ghT7bm_76WQfEN6XxKgNif9s1Z7KPXY',
+      whatsappToken: 'SEU_WHATSAPP_TOKEN',
+      whatsappPhoneId: 'SEU_PHONE_NUMBER_ID',
+      webhookSecret: 'SEU_WEBHOOK_SECRET',
+    }
+  }];
+  ```
+
+  Referencie nos nós seguintes com: `{{ $('Config').item.json.supabaseKey }}`
+
+- [ ] **Step 2: Criar credencial HTTP Request para Meta Ads**
 
   No n8n: `Credentials → New → Header Auth`
   - Name: `Meta Ads API`
@@ -277,15 +298,12 @@
   A Supabase REST API requer **dois headers simultâneos** (`apikey` e `Authorization`). O tipo `Header Auth` do n8n só suporta um header por credencial. Use a seguinte abordagem em **todos** os nós HTTP Request que chamam o Supabase:
 
   - **Não** use uma credencial pré-configurada para o Supabase nesses nós.
-  - Em cada nó HTTP Request para Supabase, vá em `Headers` e adicione **manualmente** os dois headers:
+  - Em cada nó HTTP Request para Supabase, vá em `Headers` e adicione **manualmente** os dois headers, referenciando o nó `Config` do workflow:
     ```
-    apikey: SEU_SUPABASE_SERVICE_ROLE_KEY
-    Authorization: Bearer SEU_SUPABASE_SERVICE_ROLE_KEY
+    apikey:        {{ $('Config').item.json.supabaseKey }}
+    Authorization: Bearer {{ $('Config').item.json.supabaseKey }}
     ```
-  - Salve a service role key em uma variável n8n para reuso: `Settings → Variables → Add Variable`
-    - Name: `SUPABASE_URL` → valor: `https://SEU_PROJETO.supabase.co`
-    - Name: `SUPABASE_KEY` → valor: `SEU_SERVICE_ROLE_KEY`
-  - Nos nós, referencie com `{{ $vars.SUPABASE_KEY }}`
+  - > **Nota:** n8n Variables (`Settings → Variables`) requerem plano pago. No plano free, use um nó `Code` chamado `Config` no início de cada workflow com os valores hardcoded. Ver template do Config node na Task 5, Step 1.
 
 - [ ] **Step 3: Criar credencial para o Google Calendar OAuth2**
 
@@ -857,6 +875,338 @@
 
 ---
 
+---
+
+## FASE 8 — n8n: Workflow 5 — Geração de Carrosséis
+
+**Objetivo:** A partir de um post no Supabase com `type = 'carousel'`, gerar automaticamente os slides como imagens PNG e salvar as URLs de volta no post.
+
+**Stack:** HTML/CSS template renderizado como imagem.
+
+**Escolha de renderizador (escolher uma opção):**
+
+| Opção | Custo | Hosting | Quando usar |
+|---|---|---|---|
+| **A — Puppeteer (Railway)** | ~$5/mês | Self-hosted no Railway | Controle total, templates ilimitados, custo fixo baixo |
+| **B — htmlcsstoimage.com** | $9/mês (500 imgs) | Gerenciado | Quer evitar qualquer infra, setup mais rápido |
+
+> Para volume < 200 carrosséis/mês: ambas funcionam bem. Railway é mais barato a longo prazo. htmlcsstoimage é mais rápido de configurar.
+
+---
+
+### Task 12: Opção A — Puppeteer no Railway
+
+**Pré-requisito:** Conta no [Railway](https://railway.app).
+
+- [ ] **Step 1: Criar serviço Puppeteer no Railway**
+
+  Crie um repositório com o seguinte `index.js`:
+
+  ```javascript
+  const express = require('express');
+  const puppeteer = require('puppeteer');
+  const app = express();
+  app.use(express.json());
+
+  app.post('/render', async (req, res) => {
+    const { html, width = 1080, height = 1080 } = req.body;
+    const browser = await puppeteer.launch({
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+    const page = await browser.newPage();
+    await page.setViewport({ width, height });
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+    const screenshot = await page.screenshot({ type: 'png', encoding: 'base64' });
+    await browser.close();
+    res.json({ image: `data:image/png;base64,${screenshot}` });
+  });
+
+  app.listen(process.env.PORT || 3001);
+  ```
+
+  `package.json`:
+  ```json
+  {
+    "name": "puppeteer-renderer",
+    "scripts": { "start": "node index.js" },
+    "dependencies": { "express": "^4.18.0", "puppeteer": "^21.0.0" }
+  }
+  ```
+
+  Deploy no Railway → copie a URL do serviço: `https://puppeteer-renderer.railway.app`
+
+- [ ] **Step 2: Adicionar variável no n8n**
+
+  `Settings → Variables`:
+  - Name: `PUPPETEER_URL` → valor: `https://puppeteer-renderer.railway.app`
+
+- [ ] **Step 3: Montar Workflow 5 no n8n**
+
+  Nome: `[5] Carousel Generator`
+
+  - **Trigger:** Webhook (`POST /generate-carousel`) — chamado pelo frontend ao salvar um post do tipo carrossel
+  - **Nó Code — montar HTML dos slides:**
+
+    ```javascript
+    const post = $input.item.json;
+    const slides = post.carousel_slides ?? [{ title: post.title, body: post.copy }];
+
+    const slidesHtml = slides.map((slide, i) => `
+      <div class="slide" id="slide-${i}">
+        <div class="bg"></div>
+        <div class="content">
+          <p class="label">${slide.label ?? ''}</p>
+          <h1>${slide.title}</h1>
+          <p class="body">${slide.body ?? ''}</p>
+        </div>
+        <div class="footer">@modifybr</div>
+      </div>
+    `).join('');
+
+    const html = `
+    <html><head><style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { width: 1080px; font-family: 'Georgia', serif; background: #F5F4EF; }
+      .slide { width: 1080px; height: 1080px; position: relative; display: flex;
+               align-items: center; justify-content: center; padding: 80px; }
+      .bg { position: absolute; inset: 0; background: #F5F4EF; }
+      .content { position: relative; z-index: 1; text-align: center; max-width: 800px; }
+      .label { color: #C97B4B; font-size: 18px; letter-spacing: 3px; text-transform: uppercase;
+               margin-bottom: 32px; }
+      h1 { color: #2D2020; font-size: 56px; line-height: 1.2; margin-bottom: 24px; }
+      .body { color: #5C3D2E; font-size: 24px; line-height: 1.6; }
+      .footer { position: absolute; bottom: 40px; right: 60px; color: #C97B4B;
+                font-size: 18px; letter-spacing: 2px; }
+    </style></head><body>${slidesHtml}</body></html>
+    `;
+
+    return [{ json: { html, slideCount: slides.length, postId: post.id } }];
+    ```
+
+  - **Nó Split In Batches** — iterar por cada slide (use `{{ Array.from({length: $json.slideCount}, (_, i) => i) }}`)
+  - **Nó HTTP Request — renderizar slide via Puppeteer:**
+    - Method: `POST`
+    - URL: `{{ $vars.PUPPETEER_URL }}/render`
+    - Body: `{ "html": "...", "width": 1080, "height": 1080 }`
+    > Para renderizar cada slide individualmente, passe o HTML de um slide por vez, não do documento inteiro.
+  - **Nó Code — acumular URLs dos slides:**
+    ```javascript
+    // Concatena base64 de cada slide num array
+    const allItems = $input.all();
+    const images = allItems.map(i => i.json.image);
+    return [{ json: { images, postId: $('Montar HTML').first().json.postId } }];
+    ```
+  - **Nó HTTP Request — salvar URLs no Supabase:**
+    - Method: `PATCH`
+    - URL: `https://SEU_PROJETO.supabase.co/rest/v1/posts?id=eq.{{ $json.postId }}`
+    - Body: `{ "generated_images": {{ $json.images }} }`
+    - Headers: apikey + Authorization (service role) + Content-Type
+
+- [ ] **Step 4: Testar**
+
+  Crie um post com `type = 'carousel'` no Supabase e acione o webhook manualmente.
+
+  **Verificação:**
+  ```sql
+  SELECT id, title, generated_images FROM public.posts
+  WHERE generated_images IS NOT NULL
+  ORDER BY created_at DESC LIMIT 3;
+  ```
+  **Resultado esperado:** Array com base64 ou URLs das imagens dos slides.
+
+- [ ] **Step 5: Ativar o workflow**
+
+---
+
+### Task 12-B: Opção B — htmlcsstoimage.com (sem infra própria)
+
+> Use esta task **em vez da Task 12-A** se preferir não gerenciar infra.
+
+**Pré-requisito:** Conta em [htmlcsstoimage.com](https://htmlcsstoimage.com) → obter `HCTI_USER_ID` e `HCTI_API_KEY`.
+
+- [ ] **Step 1: Adicionar variáveis no n8n**
+
+  `Settings → Variables`:
+  - `HCTI_USER_ID` → seu user ID do htmlcsstoimage
+  - `HCTI_API_KEY` → sua API key
+
+- [ ] **Step 2: Montar Workflow 5 no n8n (variante htmlcsstoimage)**
+
+  Nome: `[5] Carousel Generator`
+
+  - **Trigger:** Webhook (`POST /generate-carousel`)
+  - **Nó Code — montar HTML:** igual ao Step 3 da Opção A
+  - **Nó HTTP Request — chamar htmlcsstoimage por slide:**
+    - Method: `POST`
+    - URL: `https://hcti.io/v1/image`
+    - Authentication: Basic Auth (`HCTI_USER_ID` / `HCTI_API_KEY`)
+    - Body:
+      ```json
+      {
+        "html": "{{ $json.slideHtml }}",
+        "css": "",
+        "viewport_width": 1080,
+        "viewport_height": 1080
+      }
+      ```
+    - Retorna `{ "url": "https://hcti.io/v1/image/UUID.png" }` — URL pública permanente
+  - **Nó HTTP Request — salvar URLs no Supabase:** igual à Opção A, mas salvar a `url` pública em vez de base64
+
+- [ ] **Step 3: Testar e ativar**
+
+  Igual ao Step 4–5 da Opção A.
+
+---
+
+## FASE 9 — n8n: Workflow 6 — Geração de Colagens/Moodboards
+
+**Objetivo:** Gerar imagens de moodboard estilo fashion collage via Flux.1 Dev (fal.ai) a partir de um briefing de post.
+
+**Stack:** Flux.1 Dev via [fal.ai](https://fal.ai) — melhor qualidade/preço para conteúdo editorial de moda.
+
+**Custo estimado:** ~$0.025/imagem. Para 50 colagens/mês = ~$1.25/mês.
+
+**Pré-requisito:** Conta no fal.ai → obter `FAL_API_KEY` em `fal.ai/dashboard/keys`.
+
+---
+
+### Task 13: Montar Workflow 6 no n8n — Geração de Colagens
+
+- [ ] **Step 1: Adicionar variável no n8n**
+
+  `Settings → Variables`:
+  - Name: `FAL_API_KEY` → valor: sua chave do fal.ai
+
+- [ ] **Step 2: Criar novo workflow**
+
+  Nome: `[6] Collage Generator`
+
+- [ ] **Step 3: Adicionar Webhook Trigger**
+
+  - Method: POST
+  - Path: `generate-collage`
+  - Espera receber:
+    ```json
+    {
+      "postId": "uuid",
+      "theme": "slow fashion feminina verão",
+      "pillar": "Descoberta",
+      "palette": "terracota, off-white, marrom",
+      "style": "fashion editorial, brasilidade contemporânea, luz natural tropical"
+    }
+    ```
+
+- [ ] **Step 4: Adicionar nó Code — montar prompt Flux**
+
+  ```javascript
+  const { theme, pillar, palette, style } = $input.item.json;
+
+  const prompt = [
+    `Fashion collage moodboard, ${theme}.`,
+    `Style: ${style ?? 'Brazilian contemporary fashion, warm natural light, organic textures'}.`,
+    `Color palette: ${palette ?? 'terracotta #C97B4B, off-white #F5F4EF, dark brown #2D2020'}.`,
+    `Mood: ${pillar ?? 'Descoberta'} — authentic Brazilian independent fashion brands.`,
+    'Composition: editorial collage, multiple fashion elements, textiles, details.',
+    'Format: square 1:1, high resolution, magazine quality.',
+    'NO text overlays, NO logos, NO watermarks.',
+  ].join(' ');
+
+  const negativePrompt = 'fast fashion, low quality, blurry, watermark, text, logo, generic stock photo, white background, plastic, synthetic';
+
+  return [{ json: { prompt, negativePrompt, postId: $input.item.json.postId } }];
+  ```
+
+- [ ] **Step 5: Adicionar nó HTTP Request — submeter geração para fal.ai**
+
+  - Method: `POST`
+  - URL: `https://queue.fal.run/fal-ai/flux/dev`
+  - Headers:
+    ```
+    Authorization: Key {{ $vars.FAL_API_KEY }}
+    Content-Type: application/json
+    ```
+  - Body:
+    ```json
+    {
+      "prompt": "{{ $json.prompt }}",
+      "negative_prompt": "{{ $json.negativePrompt }}",
+      "image_size": "square_hd",
+      "num_inference_steps": 28,
+      "guidance_scale": 3.5,
+      "num_images": 1,
+      "enable_safety_checker": true
+    }
+    ```
+  - Label: `Submit to Flux`
+  - Retorna `{ "request_id": "..." }` — geração é assíncrona
+
+- [ ] **Step 6: Adicionar nó Wait — aguardar processamento**
+
+  - Tipo: `Wait`
+  - Resume: `After time interval`
+  - Tempo: 15 segundos (Flux Dev leva ~10–20s)
+
+- [ ] **Step 7: Adicionar nó HTTP Request — buscar resultado**
+
+  - Method: `GET`
+  - URL: `https://queue.fal.run/fal-ai/flux/dev/requests/{{ $('Submit to Flux').item.json.request_id }}/status`
+  - Headers: `Authorization: Key {{ $vars.FAL_API_KEY }}`
+  - Label: `Poll Result`
+
+- [ ] **Step 8: Adicionar nó IF — verificar se concluiu**
+
+  Condição: `{{ $json.status }} === 'COMPLETED'`
+
+  - **FALSE** → volta ao Wait (adicionar loop com nó `Loop Over Items` ou segundo Wait de 10s + re-poll)
+  - **TRUE** → continua
+
+- [ ] **Step 9: Adicionar nó HTTP Request — buscar imagem final**
+
+  - Method: `GET`
+  - URL: `https://queue.fal.run/fal-ai/flux/dev/requests/{{ $('Submit to Flux').item.json.request_id }}`
+  - Headers: `Authorization: Key {{ $vars.FAL_API_KEY }}`
+  - Retorna: `{ "images": [{ "url": "https://fal.media/files/..." }] }`
+
+- [ ] **Step 10: Adicionar nó HTTP Request — salvar URL no Supabase**
+
+  - Method: `PATCH`
+  - URL: `https://SEU_PROJETO.supabase.co/rest/v1/posts?id=eq.{{ $('Poll Result inicial').item.json.postId }}`
+  - Headers: apikey + Authorization (service role) + Content-Type
+  - Body:
+    ```json
+    {
+      "generated_images": ["{{ $json.images[0].url }}"],
+      "image_prompt": "{{ $('Montar Prompt').item.json.prompt }}"
+    }
+    ```
+
+- [ ] **Step 11: Testar**
+
+  Acione o webhook com payload de teste:
+  ```json
+  {
+    "postId": "UUID_DE_UM_POST_EXISTENTE",
+    "theme": "moda praia brasileira verão",
+    "pillar": "Descoberta",
+    "palette": "terracota, off-white, areia",
+    "style": "Brazilian contemporary fashion, warm natural light, beach editorial"
+  }
+  ```
+
+  **Verificação no Supabase:**
+  ```sql
+  SELECT title, generated_images, image_prompt
+  FROM public.posts
+  WHERE generated_images IS NOT NULL
+  ORDER BY updated_at DESC LIMIT 3;
+  ```
+
+  Abra a URL retornada no browser — confirme qualidade da imagem gerada.
+
+- [ ] **Step 12: Ativar o workflow**
+
+---
+
 ## Critérios de Sucesso (da spec)
 
 | Critério | Como verificar |
@@ -867,6 +1217,8 @@
 | Relatório chega por email + WhatsApp até 8:30h | Task 11, Step 5 |
 | Falhas no relatório geram alerta para Admin | Task 11, Step 6 |
 | 3 usuários com roles distintos funcionando corretamente | Task 11, Step 2 |
+| Carrossel gerado com slides PNG da identidade visual Modify | Task 12 (A ou B) |
+| Colagem fashion gerada via Flux e salva no post | Task 13 |
 
 ---
 
@@ -882,6 +1234,8 @@ Task 1 (migration)
             → Task 8+9 (n8n Dashboard→GCal)
               → Task 10 (n8n GCal→Dashboard)
                 → Task 11 (E2E validation)
+                  → Task 12-A ou 12-B (carrosséis)
+                    → Task 13 (colagens Flux)
 ```
 
 Cada fase depende da anterior. Não avance para a próxima fase sem passar na verificação da fase atual.
