@@ -1,0 +1,171 @@
+{
+  "name": "[7] Content Regeneration",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "content-regenerate",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseCode": 200
+      },
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "content-regenerate"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: {\n  supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co',\n  supabaseKey: 'SERVICE_ROLE_KEY',\n  anthropicKey: 'ANTHROPIC_API_KEY',\n  falAiKey: 'FAL_AI_KEY',\n  action: $input.first().json.body.action,\n  entityId: $input.first().json.body.entity_id,\n  feedbackType: $input.first().json.body.feedback_type,\n  feedbackNotes: $input.first().json.body.feedback_notes || '',\n  brandContext: 'Modify: marketplace curado de moda autoral brasileira...'\n}}];"
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "notes": "Replace API keys with real values. See GUIA-WORKFLOW-7.md."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            { "outputIndex": 0, "value": "regenerate_copy" },
+            { "outputIndex": 1, "value": "regenerate_image" },
+            { "outputIndex": 2, "value": "generate_images" }
+          ]
+        },
+        "value": "={{ $json.action }}"
+      },
+      "id": "router",
+      "name": "Route by Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [460, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/generated_ideas",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $('Config').item.json.supabaseKey }}" },
+            { "name": "Authorization", "value": "=Bearer {{ $('Config').item.json.supabaseKey }}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "id", "value": "=eq.{{ $('Config').item.json.entityId }}" },
+            { "name": "select", "value": "*" }
+          ]
+        }
+      },
+      "id": "fetch-idea",
+      "name": "Fetch Idea",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, -200],
+      "notes": "Branch: regenerate_copy"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/agent_feedback",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $('Config').item.json.supabaseKey }}" },
+            { "name": "Authorization", "value": "=Bearer {{ $('Config').item.json.supabaseKey }}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "entity_id", "value": "=eq.{{ $('Config').item.json.entityId }}" },
+            { "name": "order", "value": "created_at.desc" },
+            { "name": "limit", "value": "5" }
+          ]
+        }
+      },
+      "id": "fetch-feedback",
+      "name": "Fetch Feedback History",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, -50],
+      "notes": "Branch: regenerate_copy"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/image_variations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $('Config').item.json.supabaseKey }}" },
+            { "name": "Authorization", "value": "=Bearer {{ $('Config').item.json.supabaseKey }}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "id", "value": "=eq.{{ $('Config').item.json.entityId }}" },
+            { "name": "select", "value": "*" }
+          ]
+        }
+      },
+      "id": "fetch-image",
+      "name": "Fetch Image Variation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 150],
+      "notes": "Branch: regenerate_image"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/generated_ideas",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $('Config').item.json.supabaseKey }}" },
+            { "name": "Authorization", "value": "=Bearer {{ $('Config').item.json.supabaseKey }}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "id", "value": "=eq.{{ $('Config').item.json.entityId }}" },
+            { "name": "select", "value": "*" }
+          ]
+        }
+      },
+      "id": "fetch-promoted-idea",
+      "name": "Fetch Promoted Idea",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 350],
+      "notes": "Branch: generate_images"
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
+    "Config": { "main": [[{ "node": "Route by Action", "type": "main", "index": 0 }]] },
+    "Route by Action": {
+      "main": [
+        [{ "node": "Fetch Idea", "type": "main", "index": 0 }, { "node": "Fetch Feedback History", "type": "main", "index": 0 }],
+        [{ "node": "Fetch Image Variation", "type": "main", "index": 0 }],
+        [{ "node": "Fetch Promoted Idea", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "meta": {
+    "notes": "Skeleton template — contains webhook, config, router and initial fetch nodes. Complete Claude + fal.ai nodes following GUIA-WORKFLOW-7.md."
+  }
+}
