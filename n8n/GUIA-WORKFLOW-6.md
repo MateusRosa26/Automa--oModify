@@ -590,3 +590,122 @@ Teste o workflow:
 5. ✅ `variation_number` correto (1, 2, 3)
 
 > Salve o workflow antes de continuar para o BLOCO 6.
+
+---
+
+## BLOCO 6 — Revisão de Qualidade + Finalização (Agent 4B)
+
+### Passo 21 — Fetch All Rank-1 Ideas + Images
+
+1. Adicione **`HTTP Request`** → **`Fetch Ideas with Images`** conectado ao último nó do BLOCO 5
+2. Configure:
+   - **Method:** `GET`
+   - **URL:** `={{ $('Config').item.json.supabaseUrl }}/rest/v1/generated_ideas`
+   - **Headers:** apikey, Authorization
+   - **Query Parameters:**
+     - `cycle_id` = `=eq.{{ $('Create Cycle').item.json[0].id }}`
+     - `recommendation_rank` = `eq.1`
+     - `select` = `id,title,copy,hashtags,cta,format,slide_structure,content_pillar,target_persona,image_variations(variation_number,prompt_used)`
+
+> O `select` com `image_variations(...)` faz um join automático via relação FK no Supabase.
+
+### Passo 22 — Agent 4B (Quality Reviewer)
+
+1. Adicione **`HTTP Request`** → **`Claude: Agent 4B — Quality Review`**
+2. POST to Claude API:
+
+```json
+{
+  "model": "claude-sonnet-4-20250514",
+  "max_tokens": 8192,
+  "system": "Você é o revisor de qualidade da Modify. Avalie todas as ideias rank-1 contra as diretrizes da marca.\n\nChecks (pontuação):\n- tone_appropriate: 15pts\n- palette_aligned: 10pts\n- cta_present: 10pts\n- hashtags_relevant: 5pts\n- copy_length_ok: 5pts\n- slide_structure_coherent: 15pts\n- pillar_aligned: 15pts\n- no_fast_fashion: 15pts\n- image_prompts_aligned: 10pts\n\nRetorne EXCLUSIVAMENTE JSON com: cycle_summary (total_ideas_reviewed, avg_confidence_score, auto_approvable_count, needs_review_count), reviews (array com idea_id, confidence_score, approved, auto_approvable, checks, issues, suggestions).\n\nauto_approvable = score >= 80. approved = score >= 60.\nFase 1: NUNCA defina auto_approvable como true.",
+  "messages": [{
+    "role": "user",
+    "content": "Ideas rank-1 com image prompts:\n{{ JSON.stringify($('Fetch Ideas with Images').item.json) }}\n\nMetas:\n{{ JSON.stringify($('Fetch Current Goals').item.json[0]) }}\n\nRevise todas as ideias."
+  }]
+}
+```
+   - **Settings:** Retry 3x, Wait 30s, Timeout 120s
+
+3. Adicione **`Code`** → **`Parse Quality Review`**
+
+```javascript
+const content = $input.first().json.content[0].text;
+const review = JSON.parse(content);
+
+// Retorna um item por review para o loop de update
+return review.reviews.map(r => ({
+  json: r
+}));
+```
+
+### Passo 23 — Update Quality Review em cada Idea
+
+1. Adicione **`HTTP Request`** → **`Update Idea Quality Review`**
+   - **Method:** `PATCH`
+   - **URL:** `={{ $('Config').item.json.supabaseUrl }}/rest/v1/generated_ideas`
+   - **Headers:** apikey, Authorization, Content-Type
+   - **Query:** `id` = `=eq.{{ $json.idea_id }}`
+   - **JSON Body:**
+
+```json
+{
+  "quality_review": {
+    "confidence_score": {{ $json.confidence_score }},
+    "approved": {{ $json.approved }},
+    "auto_approvable": {{ $json.auto_approvable }},
+    "checks": {{ JSON.stringify($json.checks) }},
+    "issues": {{ JSON.stringify($json.issues) }},
+    "suggestions": {{ JSON.stringify($json.suggestions) }}
+  }
+}
+```
+
+### Passo 24 — Finalizar Cycle
+
+1. Adicione **`HTTP Request`** → **`Update Cycle Status`**
+   - **Method:** `PATCH`
+   - **URL:** `={{ $('Config').item.json.supabaseUrl }}/rest/v1/content_cycles`
+   - **Headers:** apikey, Authorization, Content-Type
+   - **Query:** `id` = `=eq.{{ $('Create Cycle').item.json[0].id }}`
+   - **JSON Body:** `{"status": "awaiting_approval"}`
+
+### Passo 25 — Email: Content Ready
+
+1. Adicione **`HTTP Request`** → **`Email: Content Ready`**
+   - **Method:** `POST`
+   - **URL:** `https://api.resend.com/emails`
+   - **Headers:** `Authorization: Bearer {{ $('Config').item.json.resendKey }}`, Content-Type
+   - **JSON Body:**
+
+```json
+{
+  "from": "{{ $('Config').item.json.resendFrom }}",
+  "to": "{{ $('Config').item.json.adminEmail }}",
+  "subject": "Modify — Conteúdo quinzenal pronto para revisão ✨",
+  "html": "<h2>Conteúdo gerado com sucesso!</h2><p>O pipeline quinzenal finalizou. Foram geradas ideias para {{ $('Config').item.json.cycleStart }} a {{ $('Config').item.json.cycleEnd }}.</p><p><strong>Próximo passo:</strong> Revise e aprove o conteúdo no dashboard.</p><p><a href='https://modify-marketing.vercel.app/dashboard/content' style='background:#C97B4B;color:white;padding:12px 24px;text-decoration:none;border-radius:8px;display:inline-block;margin-top:12px'>Revisar Conteúdo →</a></p>"
+}
+```
+
+---
+
+## Verificação Final — Workflow 6 Completo
+
+Teste o workflow completo (Test Workflow):
+
+1. ✅ `content_cycles` status = `awaiting_approval`
+2. ✅ `generated_ideas` ~24 rows com 3 ranks por dia
+3. ✅ Todas rank-1 ideas têm `quality_review` com `confidence_score`
+4. ✅ `image_variations` ~24 rows (3 variações por rank-1 idea)
+5. ✅ Imagens no bucket `content-images` do Supabase Storage
+6. ✅ Email recebido com link para dashboard
+7. ✅ Dashboard `/dashboard/content` mostra o conteúdo gerado
+
+---
+
+## Ativar o Workflow
+
+Quando tudo funcionar:
+1. Clique **`Save`**
+2. Toggle **`Active`** para ON
+3. O workflow executará automaticamente nas segundas das semanas 1 e 3, 6h
