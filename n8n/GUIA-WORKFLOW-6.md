@@ -219,3 +219,109 @@ Depois de construir os nós acima, teste clicando **`Test Workflow`**:
 4. ✅ Todos os nós executaram sem erro (verde)
 
 > Salve o workflow antes de continuar para o BLOCO 3.
+
+---
+
+## BLOCO 3 — Estratégia + Revisão (Agent 2 + 2R)
+
+### Passo 10 — Agent 2 (Strategist)
+
+1. Adicione **`HTTP Request`** → **`Claude: Agent 2 — Strategy`** conectado ao Save 1C Output
+2. Configure:
+   - **Method:** `POST`
+   - **URL:** `https://api.anthropic.com/v1/messages`
+   - **Headers:** `x-api-key`, `anthropic-version: 2023-06-01`, `content-type: application/json`
+   - **JSON Body:**
+
+```json
+{
+  "model": "claude-sonnet-4-20250514",
+  "max_tokens": 8192,
+  "system": "Você é o estrategista de conteúdo da Modify. Transforme o calendário editorial em um plano detalhado por dia com: theme, strategic_angle, key_message, visual_direction, content_hooks (2), cta_direction, references (2), avoid. Retorne EXCLUSIVAMENTE um JSON válido — array de objetos.",
+  "messages": [{
+    "role": "user",
+    "content": "Calendário editorial:\n{{ JSON.stringify($('Parse 1C Response').item.json.agent_1c) }}\n\nMetas:\n{{ JSON.stringify($('Fetch Current Goals').item.json[0]) }}\n\nBrand context: {{ $('Config').item.json.brandContext }}\n\n{{ $json.rejectionFeedback ? 'FEEDBACK DA REVISÃO ANTERIOR (corrija estes pontos):\\n' + $json.rejectionFeedback : '' }}\n\nCrie o plano estratégico detalhado."
+  }]
+}
+```
+   - **Settings:** Retry 3x, Wait 30s, Timeout 120s
+
+3. Adicione **`Code`** → **`Parse 2 Response`**
+
+```javascript
+const content = $input.first().json.content[0].text;
+return [{ json: { agent_2: JSON.parse(content) } }];
+```
+
+4. Save output to `agent_outputs` key `agent_2`
+
+### Passo 11 — Agent 2R (Strategic Reviewer)
+
+1. Adicione **`HTTP Request`** → **`Claude: Agent 2R — Review`**
+2. POST to Claude API:
+
+```json
+{
+  "model": "claude-sonnet-4-20250514",
+  "max_tokens": 4096,
+  "system": "Você é o revisor estratégico da Modify. Avalie o plano editorial contra as metas e marca. Retorne EXCLUSIVAMENTE JSON com: approved (boolean), overall_score, criteria_scores, strengths, issues (com severity/suggestion), reasons. Aprove se overall_score >= 3.5 e nenhum critério < 2.",
+  "messages": [{
+    "role": "user",
+    "content": "Plano editorial do Agent 2:\n{{ JSON.stringify($('Parse 2 Response').item.json.agent_2) }}\n\nMetas:\n{{ JSON.stringify($('Fetch Current Goals').item.json[0]) }}\n\nIteração: {{ $json.iteration || 1 }} de 2\n\nAvalie o plano."
+  }]
+}
+```
+
+3. Adicione **`Code`** → **`Parse 2R Response`**
+
+```javascript
+const content = $input.first().json.content[0].text;
+const review = JSON.parse(content);
+return [{ json: { agent_2r: review, approved: review.approved } }];
+```
+
+4. Save output to `agent_outputs` key `agent_2r`
+
+### Passo 12 — Loop de Aprovação (IF + Loop)
+
+1. Adicione **`IF`** → **`Strategy Approved?`**
+   - **Condition:** `{{ $input.first().json.approved }}` equals `true`
+
+2. **Output TRUE** → continua para BLOCO 4
+
+3. **Output FALSE** → Adicione **`Code`** → **`Prepare Retry`**
+
+```javascript
+const review = $input.first().json.agent_2r;
+const iteration = ($json.iteration || 1) + 1;
+
+if (iteration > 2) {
+  // Max 2 iterações — continuar com a versão atual
+  return [{ json: { ...review, approved: true, forcedApproval: true } }];
+}
+
+return [{
+  json: {
+    iteration,
+    rejectionFeedback: JSON.stringify(review.issues)
+  }
+}];
+```
+
+4. Se `iteration > 2` → conecta ao Output TRUE (continua para BLOCO 4)
+5. Se `iteration <= 2` → conecta de volta ao **`Claude: Agent 2 — Strategy`** (loop)
+
+> **Importante:** No n8n, crie esta conexão arrastando a saída do Prepare Retry para a entrada do Agent 2. O n8n permite loops, mas cuidado com loops infinitos — o check `iteration > 2` garante no máximo 2 tentativas.
+
+---
+
+## Verificação do BLOCO 3
+
+Teste o workflow até aqui:
+
+1. ✅ `agent_outputs` contém `agent_2` (estratégia detalhada por dia)
+2. ✅ `agent_outputs` contém `agent_2r` (revisão com scores)
+3. ✅ Se rejeitado, Agent 2 recebeu feedback e gerou nova versão
+4. ✅ Máximo 2 iterações do loop
+
+> Salve o workflow antes de continuar para o BLOCO 4.
