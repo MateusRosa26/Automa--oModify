@@ -1,0 +1,221 @@
+{
+  "name": "[5] Monthly Goals",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 1-7 * 1-5"
+            }
+          ]
+        },
+        "options": {
+          "timezone": "America/Sao_Paulo"
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co',\n    supabaseKey: 'SERVICE_ROLE_KEY',\n    anthropicKey: 'ANTHROPIC_API_KEY',\n    resendKey: 'RESEND_API_KEY',\n    resendFrom: 'reports@seudominio.com',\n    adminEmail: 'mateus@modify.com.br',\n    currentMonth: new Date().toISOString().slice(0, 7),\n    brandContext: 'Modify: marketplace curado de moda autoral brasileira. Pilares: Transparência, Descoberta, Confiança, Comunidade, Lifestyle consciente, Brasilidade. Tom: amigável, claro, confiante. Personas: Consciente Criativa (25-35), Profissional Autêntica (30-45), Prático Exigente (28-42). Canal: Instagram @modifybr.'\n  }\n}];"
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/meta_campaign_snapshots",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $('Config').item.json.supabaseKey }}" },
+            { "name": "Authorization", "value": "=Bearer {{ $('Config').item.json.supabaseKey }}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "date", "value": "=gte.{{ $now.minus({days: 60}).toFormat('yyyy-MM-dd') }}" },
+            { "name": "select", "value": "campaign_name,date,spend,reach,impressions,clicks,conversions,cpm,cpc" },
+            { "name": "order", "value": "date.desc" }
+          ]
+        }
+      },
+      "id": "fetch-metrics",
+      "name": "Fetch Metrics 60d",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, -100]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/monthly_goals",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $('Config').item.json.supabaseKey }}" },
+            { "name": "Authorization", "value": "=Bearer {{ $('Config').item.json.supabaseKey }}" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "order", "value": "month.desc" },
+            { "name": "limit", "value": "1" }
+          ]
+        }
+      },
+      "id": "fetch-last-goals",
+      "name": "Fetch Last Month Goals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 100]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition"
+      },
+      "id": "merge-data",
+      "name": "Merge Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [700, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-api-key", "value": "={{ $('Config').item.json.anthropicKey }}" },
+            { "name": "anthropic-version", "value": "2023-06-01" },
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-sonnet-4-20250514\",\n  \"max_tokens\": 4096,\n  \"system\": \"Você é o estrategista de metas mensais da Modify. Analise os dados e proponha metas mensais. Retorne EXCLUSIVAMENTE JSON válido com: followers_target, reach_target, engagement_rate_target, post_frequency, strategic_context, content_priorities (3 pilares).\",\n  \"messages\": [{\"role\": \"user\", \"content\": \"Mês: {{ $('Config').item.json.currentMonth }}\\n\\nMétricas 60d: {{ JSON.stringify($input.first().json) }}\\n\\nMetas anteriores: {{ JSON.stringify($input.last().json) }}\\n\\nProponha metas.\"}]\n}",
+        "options": {
+          "timeout": 120000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 30000
+          }
+        }
+      },
+      "id": "claude-agent-0",
+      "name": "Claude: Agent 0 — Goals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst content = response.content[0].text;\nconst goals = JSON.parse(content);\n\nreturn [{\n  json: {\n    month: $('Config').item.json.currentMonth,\n    ...goals\n  }\n}];"
+      },
+      "id": "parse-goals",
+      "name": "Parse Goals Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.supabaseUrl }}/rest/v1/monthly_goals",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $('Config').item.json.supabaseKey }}" },
+            { "name": "Authorization", "value": "=Bearer {{ $('Config').item.json.supabaseKey }}" },
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "Prefer", "value": "resolution=merge-duplicates" }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "on_conflict", "value": "month" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($input.first().json) }}"
+      },
+      "id": "save-goals",
+      "name": "Save Goals to Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1420, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{ $('Config').item.json.resendKey }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"from\": \"{{ $('Config').item.json.resendFrom }}\",\n  \"to\": \"{{ $('Config').item.json.adminEmail }}\",\n  \"subject\": \"Modify — Metas de {{ $('Config').item.json.currentMonth }} prontas para revisão\",\n  \"html\": \"<h2>Metas mensais propostas</h2><p>O Agent 0 gerou as metas para {{ $('Config').item.json.currentMonth }}.</p><p><a href='https://modify-marketing.vercel.app/dashboard/goals'>Revisar Metas →</a></p>\"\n}"
+      },
+      "id": "send-email",
+      "name": "Email: Goals Ready",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1660, 0]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [[{ "node": "Config", "type": "main", "index": 0 }]]
+    },
+    "Config": {
+      "main": [
+        [
+          { "node": "Fetch Metrics 60d", "type": "main", "index": 0 },
+          { "node": "Fetch Last Month Goals", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Fetch Metrics 60d": {
+      "main": [[{ "node": "Merge Data", "type": "main", "index": 0 }]]
+    },
+    "Fetch Last Month Goals": {
+      "main": [[{ "node": "Merge Data", "type": "main", "index": 1 }]]
+    },
+    "Merge Data": {
+      "main": [[{ "node": "Claude: Agent 0 — Goals", "type": "main", "index": 0 }]]
+    },
+    "Claude: Agent 0 — Goals": {
+      "main": [[{ "node": "Parse Goals Response", "type": "main", "index": 0 }]]
+    },
+    "Parse Goals Response": {
+      "main": [[{ "node": "Save Goals to Supabase", "type": "main", "index": 0 }]]
+    },
+    "Save Goals to Supabase": {
+      "main": [[{ "node": "Email: Goals Ready", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}
