@@ -3,6 +3,9 @@ export type PostStatus = 'idea' | 'draft' | 'approved' | 'published'
 export type SyncSource = 'dashboard' | 'google'
 export type IdeaOrigin = 'team' | 'ai_assisted' | 'ai_generated'
 export type IdeaStatus = 'idea' | 'in_development' | 'ready'
+export type CycleStatus = 'running' | 'awaiting_approval' | 'approved' | 'completed' | 'failed'
+export type ContentApprovalStatus = 'pending' | 'approved' | 'rejected'
+export type ContentFormat = 'carousel' | 'collage' | 'single_image'
 
 export interface IdeaReference {
   url: string
@@ -78,6 +81,78 @@ export interface AuditLogRow {
   created_at: string
 }
 
+export interface MonthlyGoalRow {
+  id: string
+  month: string
+  followers_target: number | null
+  reach_target: number | null
+  engagement_rate_target: number | null
+  post_frequency: number | null
+  strategic_context: string | null
+  content_priorities: string[]
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ContentCycleRow {
+  id: string
+  cycle_start: string
+  cycle_end: string
+  goal_id: string | null
+  status: CycleStatus
+  agent_outputs: Record<string, unknown>
+  created_at: string
+}
+
+export interface GeneratedIdeaRow {
+  id: string
+  cycle_id: string
+  scheduled_date: string
+  recommendation_rank: number
+  title: string
+  copy: string
+  hashtags: string[]
+  cta: string | null
+  format: ContentFormat | null
+  slide_structure: Record<string, unknown> | null
+  target_persona: string | null
+  content_pillar: string | null
+  quality_review: Record<string, unknown> | null
+  approval_status: ContentApprovalStatus
+  rejection_reasons: string[]
+  rejection_notes: string | null
+  iteration_count: number
+  promoted_post_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ImageVariationRow {
+  id: string
+  idea_id: string
+  variation_number: number
+  image_url: string
+  prompt_used: string | null
+  format: ContentFormat | null
+  approval_status: ContentApprovalStatus
+  rejection_reasons: string[]
+  rejection_notes: string | null
+  iteration_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface AgentFeedbackRow {
+  id: string
+  entity_type: 'idea' | 'image'
+  entity_id: string
+  feedback_type: string[]
+  feedback_notes: string | null
+  reviewed_by: string | null
+  created_at: string
+}
+
 // ── Insert types ──────────────────────────────────────────────────────────────
 
 export interface PostInsert {
@@ -106,6 +181,25 @@ export interface AuditLogInsert {
   action: string
   entity_type: string
   entity_id: string
+}
+
+export interface MonthlyGoalInsert {
+  month: string
+  followers_target?: number | null
+  reach_target?: number | null
+  engagement_rate_target?: number | null
+  post_frequency?: number | null
+  strategic_context?: string | null
+  content_priorities?: string[]
+  created_by?: string | null
+}
+
+export interface AgentFeedbackInsert {
+  entity_type: 'idea' | 'image'
+  entity_id: string
+  feedback_type?: string[]
+  feedback_notes?: string | null
+  reviewed_by?: string | null
 }
 
 // ── Supabase Database type (must satisfy GenericSchema from @supabase/supabase-js) ──
@@ -146,6 +240,36 @@ export interface Database {
       audit_log: {
         Row: AuditLogRow
         Insert: AuditLogInsert
+        Update: never
+        Relationships: []
+      }
+      monthly_goals: {
+        Row: MonthlyGoalRow
+        Insert: MonthlyGoalInsert
+        Update: Partial<MonthlyGoalInsert>
+        Relationships: []
+      }
+      content_cycles: {
+        Row: ContentCycleRow
+        Insert: { cycle_start: string; cycle_end: string; goal_id?: string | null; status?: CycleStatus; agent_outputs?: Record<string, unknown> }
+        Update: Partial<{ status: CycleStatus; agent_outputs: Record<string, unknown> }>
+        Relationships: []
+      }
+      generated_ideas: {
+        Row: GeneratedIdeaRow
+        Insert: Omit<GeneratedIdeaRow, 'id' | 'created_at' | 'updated_at' | 'approval_status' | 'rejection_reasons' | 'rejection_notes' | 'iteration_count' | 'promoted_post_id'>
+        Update: Partial<{ approval_status: ContentApprovalStatus; rejection_reasons: string[]; rejection_notes: string; iteration_count: number; promoted_post_id: string }>
+        Relationships: []
+      }
+      image_variations: {
+        Row: ImageVariationRow
+        Insert: Omit<ImageVariationRow, 'id' | 'created_at' | 'updated_at' | 'approval_status' | 'rejection_reasons' | 'rejection_notes' | 'iteration_count'>
+        Update: Partial<{ approval_status: ContentApprovalStatus; rejection_reasons: string[]; rejection_notes: string; iteration_count: number }>
+        Relationships: []
+      }
+      agent_feedback: {
+        Row: AgentFeedbackRow
+        Insert: AgentFeedbackInsert
         Update: never
         Relationships: []
       }
