@@ -325,3 +325,107 @@ Teste o workflow até aqui:
 4. ✅ Máximo 2 iterações do loop
 
 > Salve o workflow antes de continuar para o BLOCO 4.
+
+---
+
+## BLOCO 4 — Copy Writer (Agent 3)
+
+### Passo 13 — Extrair Calendário para Loop
+
+1. Adicione **`Code`** → **`Extract Calendar Days`** conectado ao output TRUE do Strategy Approved
+2. Cole:
+
+```javascript
+// Pega o calendário do agent_1c e a estratégia do agent_2
+const agentOutputs = $('Save 2 Output').item.json;
+const calendar = agentOutputs.agent_1c || [];
+const strategy = agentOutputs.agent_2 || [];
+
+// Retorna um item por dia para o loop
+return calendar.map((day, index) => ({
+  json: {
+    ...day,
+    strategy: strategy[index] || {},
+    dayIndex: index
+  }
+}));
+```
+
+> Este nó transforma o array de dias em múltiplos items do n8n, permitindo que o próximo nó execute uma vez por dia.
+
+### Passo 14 — Agent 3 (Copy Writer)
+
+1. Adicione **`HTTP Request`** → **`Claude: Agent 3 — Copy`** conectado ao Extract Calendar Days
+2. Configure:
+   - **Method:** `POST`
+   - **URL:** `https://api.anthropic.com/v1/messages`
+   - **Headers:** `x-api-key`, `anthropic-version`, `content-type`
+   - **JSON Body:**
+
+```json
+{
+  "model": "claude-sonnet-4-20250514",
+  "max_tokens": 8192,
+  "system": "Você é o copy writer da Modify, marketplace de moda autoral brasileira. Crie 3 variações rankeadas de conteúdo para o dia fornecido. Retorne EXCLUSIVAMENTE JSON — array de 3 objetos com: recommendation_rank (1-3), title, copy (max 2200 chars, \\n\\n para parágrafos), hashtags (5-10, inclua #modifybr), cta, format (carousel|collage), content_pillar, target_persona, slide_structure (array de slides se carousel, [] se collage), approach_description.\n\nTom: amigável, claro, confiante. Humor sutil OK. Nunca: fast fashion, elitismo, hype. Português brasileiro natural.",
+  "messages": [{
+    "role": "user",
+    "content": "Estratégia do dia:\n{{ JSON.stringify($json.strategy) }}\n\nCalendário:\nData: {{ $json.date }}\nPilar: {{ $json.pillar }}\nFormato: {{ $json.format }}\nPersona: {{ $json.target_persona }}\nTema: {{ $json.theme_hint }}\n\nBrand context: {{ $('Config').item.json.brandContext }}\n\nCrie 3 variações rankeadas."
+  }]
+}
+```
+   - **Settings:** Retry 3x, Wait 30s, Timeout 120s
+
+> Este nó executa automaticamente uma vez por dia do calendário (~7-8 vezes) graças ao Split do passo anterior.
+
+### Passo 15 — Parse + Save Ideas
+
+1. Adicione **`Code`** → **`Parse & Format Ideas`**
+
+```javascript
+const response = $input.first().json;
+const content = response.content[0].text;
+const ideas = JSON.parse(content);
+const cycleId = $('Create Cycle').item.json[0].id;
+const scheduledDate = $('Extract Calendar Days').item.json.date;
+
+// Formata para inserção no Supabase
+return ideas.map(idea => ({
+  json: {
+    cycle_id: cycleId,
+    scheduled_date: scheduledDate,
+    recommendation_rank: idea.recommendation_rank,
+    title: idea.title,
+    copy: idea.copy,
+    hashtags: idea.hashtags,
+    cta: idea.cta,
+    format: idea.format,
+    content_pillar: idea.content_pillar,
+    target_persona: idea.target_persona,
+    slide_structure: idea.slide_structure || null,
+    quality_review: null
+  }
+}));
+```
+
+2. Adicione **`HTTP Request`** → **`Save Ideas to Supabase`**
+   - **Method:** `POST`
+   - **URL:** `={{ $('Config').item.json.supabaseUrl }}/rest/v1/generated_ideas`
+   - **Headers:**
+     - `apikey`, `Authorization`, `Content-Type: application/json`
+     - `Prefer` = `return=representation`
+   - **Batch:** ON — envia múltiplos items
+   - **JSON Body:** `={{ JSON.stringify($input.all().map(i => i.json)) }}`
+
+---
+
+## Verificação do BLOCO 4
+
+Teste o workflow:
+
+1. ✅ `generated_ideas` tem ~21-24 rows (7-8 dias × 3 ranks)
+2. ✅ Cada idea tem title, copy, hashtags, CTA preenchidos
+3. ✅ `approval_status` = 'pending' para todas
+4. ✅ `recommendation_rank` correto (1, 2, 3) para cada dia
+5. ✅ `scheduled_date` corresponde ao calendário
+
+> Salve o workflow antes de continuar para o BLOCO 5.
