@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, Lightbulb, BarChart2, Users, Settings, LogOut } from 'lucide-react'
+import { CalendarDays, Lightbulb, BarChart2, Users, Settings, LogOut, Target, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import type { UserRole } from '@/types/database'
@@ -10,6 +10,8 @@ import type { UserRole } from '@/types/database'
 const navItems = [
   { href: '/dashboard/calendar', label: 'Calendário', icon: CalendarDays },
   { href: '/dashboard/ideas', label: 'Ideias', icon: Lightbulb },
+  { href: '/dashboard/goals', label: 'Metas', icon: Target },
+  { href: '/dashboard/content', label: 'Conteúdo IA', icon: Sparkles },
   { href: '/dashboard/ads', label: 'Meta Ads', icon: BarChart2 },
   { href: '/dashboard/users', label: 'Usuários', icon: Users, roles: ['admin'] as UserRole[] },
   { href: '/dashboard/settings', label: 'Configurações', icon: Settings, roles: ['admin'] as UserRole[] },

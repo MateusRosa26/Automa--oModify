@@ -5,6 +5,38 @@ import type { ContentCycleRow, GeneratedIdeaRow, ImageVariationRow, UserRow } fr
 
 export const dynamic = 'force-dynamic'
 
+async function loadCycleContent(supabase: Awaited<ReturnType<typeof createClient>>, cycles: ContentCycleRow[]) {
+  if (cycles.length === 0) return { ideas: [] as GeneratedIdeaRow[], imagesByIdea: {} as Record<string, ImageVariationRow[]> }
+
+  const latestCycleId = cycles[0].id
+
+  const { data: ideasData } = await supabase
+    .from('generated_ideas')
+    .select('*')
+    .eq('cycle_id', latestCycleId)
+    .order('scheduled_date', { ascending: true })
+    .order('recommendation_rank', { ascending: true })
+
+  const ideas = (ideasData as GeneratedIdeaRow[]) ?? []
+  const ideaIds = ideas.map(i => i.id)
+  const imagesByIdea: Record<string, ImageVariationRow[]> = {}
+
+  if (ideaIds.length > 0) {
+    const { data: imagesData } = await supabase
+      .from('image_variations')
+      .select('*')
+      .in('idea_id', ideaIds)
+      .order('variation_number', { ascending: true })
+
+    for (const img of (imagesData as ImageVariationRow[]) ?? []) {
+      if (!imagesByIdea[img.idea_id]) imagesByIdea[img.idea_id] = []
+      imagesByIdea[img.idea_id].push(img)
+    }
+  }
+
+  return { ideas, imagesByIdea }
+}
+
 export default async function ContentPage() {
   const supabase = await createClient()
 
@@ -20,36 +52,7 @@ export default async function ContentPage() {
   const canEdit = profile ? ['admin', 'operator'].includes(profile.role) : false
   const cycles = (cyclesData as ContentCycleRow[]) ?? []
 
-  let ideas: GeneratedIdeaRow[] = []
-  let imagesByIdea: Record<string, ImageVariationRow[]> = {}
-
-  if (cycles.length > 0) {
-    const latestCycleId = cycles[0].id
-    const ideaIds: string[] = []
-
-    const { data: ideasData } = await supabase
-      .from('generated_ideas')
-      .select('*')
-      .eq('cycle_id', latestCycleId)
-      .order('scheduled_date', { ascending: true })
-      .order('recommendation_rank', { ascending: true })
-
-    ideas = (ideasData as GeneratedIdeaRow[]) ?? []
-    for (const idea of ideas) ideaIds.push(idea.id)
-
-    if (ideaIds.length > 0) {
-      const { data: imagesData } = await supabase
-        .from('image_variations')
-        .select('*')
-        .in('idea_id', ideaIds)
-        .order('variation_number', { ascending: true })
-
-      for (const img of (imagesData as ImageVariationRow[]) ?? []) {
-        if (!imagesByIdea[img.idea_id]) imagesByIdea[img.idea_id] = []
-        imagesByIdea[img.idea_id].push(img)
-      }
-    }
-  }
+  const { ideas, imagesByIdea } = await loadCycleContent(supabase, cycles)
 
   return (
     <ContentReviewClient
