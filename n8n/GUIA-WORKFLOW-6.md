@@ -429,3 +429,164 @@ Teste o workflow:
 5. ✅ `scheduled_date` corresponde ao calendário
 
 > Salve o workflow antes de continuar para o BLOCO 5.
+
+---
+
+## BLOCO 5 — Geração de Imagem (Agent 4A + fal.ai)
+
+### Passo 16 — Fetch Rank-1 Ideas
+
+1. Adicione **`HTTP Request`** → **`Fetch Rank-1 Ideas`** conectado ao Save Ideas
+2. Configure:
+   - **Method:** `GET`
+   - **URL:** `={{ $('Config').item.json.supabaseUrl }}/rest/v1/generated_ideas`
+   - **Headers:** apikey, Authorization
+   - **Query Parameters:**
+     - `cycle_id` = `=eq.{{ $('Create Cycle').item.json[0].id }}`
+     - `recommendation_rank` = `eq.1`
+     - `select` = `id,title,copy,format,content_pillar,target_persona,slide_structure,scheduled_date`
+
+> Este nó retorna ~7-8 ideas (rank 1 de cada dia). O n8n trata cada item do array como um item separado para processar no loop.
+
+### Passo 17 — Agent 4A (Image Prompter)
+
+1. Adicione **`Code`** → **`Split Rank-1 Items`**
+
+```javascript
+const ideas = $input.first().json;
+if (Array.isArray(ideas)) {
+  return ideas.map(idea => ({ json: idea }));
+}
+return [{ json: ideas }];
+```
+
+2. Adicione **`HTTP Request`** → **`Claude: Agent 4A — Image Prompts`**
+3. POST to Claude API:
+
+```json
+{
+  "model": "claude-sonnet-4-20250514",
+  "max_tokens": 4096,
+  "system": "Você é o diretor de arte da Modify. Crie 3 prompts de imagem distintos para Flux.1 Pro.\n\nVariação 1: Editorial — foto em cenário brasileiro, luz dourada, Jacquemus-style\nVariação 2: Collage/moodboard — flat lay texturas orgânicas, paleta terracota/off-white\nVariação 3: Conceitual/minimalista — fundo clean, elemento central forte\n\nPaleta: #C97B4B (terracota), #F5F4EF (off-white), #2D2020 (marrom), #F5D5C0 (rosa)\n\nRetorne EXCLUSIVAMENTE JSON — array de 3 objetos com: variation_number (1-3), style, prompt (inglês, 80-150 palavras), negative_prompt, aspect_ratio (1:1), description_pt.",
+  "messages": [{
+    "role": "user",
+    "content": "Idea:\nTítulo: {{ $json.title }}\nCopy: {{ $json.copy.substring(0, 500) }}\nFormato: {{ $json.format }}\nPilar: {{ $json.content_pillar }}\nPersona: {{ $json.target_persona }}\n\nCrie 3 prompts de imagem distintos."
+  }]
+}
+```
+
+4. Adicione **`Code`** → **`Parse Image Prompts`**
+
+```javascript
+const content = $input.first().json.content[0].text;
+const prompts = JSON.parse(content);
+const ideaId = $('Split Rank-1 Items').item.json.id;
+
+return prompts.map(p => ({
+  json: {
+    ...p,
+    idea_id: ideaId
+  }
+}));
+```
+
+### Passo 18 — Geração de Imagem (fal.ai)
+
+1. Adicione **`HTTP Request`** → **`fal.ai: Generate Image`**
+2. Configure:
+   - **Method:** `POST`
+   - **URL:** `https://queue.fal.run/fal-ai/flux-pro/v1.1`
+   - **Headers:**
+     - `Authorization` = `=Key {{ $('Config').item.json.falAiKey }}`
+     - `Content-Type` = `application/json`
+   - **JSON Body:**
+
+```json
+{
+  "prompt": "{{ $json.prompt }}",
+  "image_size": {
+    "width": 1080,
+    "height": 1080
+  },
+  "num_images": 1,
+  "safety_tolerance": "2"
+}
+```
+   - **Settings:** Retry 3x, Wait 30s, Timeout 60s
+
+> Este nó executa 3 vezes por idea (uma por variação) graças ao Split de prompts.
+
+### Passo 19 — Download + Upload para Supabase Storage
+
+1. Adicione **`HTTP Request`** → **`Download Image from fal.ai`**
+   - **Method:** `GET`
+   - **URL:** `={{ $json.images[0].url }}`
+   - **Response Format:** `File`
+
+2. Adicione **`Code`** → **`Prepare Upload`**
+
+```javascript
+const ideaId = $('Parse Image Prompts').item.json.idea_id;
+const variationNum = $('Parse Image Prompts').item.json.variation_number;
+const filename = `${ideaId}_v${variationNum}_${Date.now()}.png`;
+
+return [{
+  json: {
+    filename,
+    ideaId,
+    variationNum,
+    uploadPath: `content-images/${filename}`
+  },
+  binary: $input.first().binary
+}];
+```
+
+3. Adicione **`HTTP Request`** → **`Upload to Supabase Storage`**
+   - **Method:** `POST`
+   - **URL:** `={{ $('Config').item.json.supabaseUrl }}/storage/v1/object/content-images/{{ $json.filename }}`
+   - **Headers:**
+     - `apikey` = `={{ $('Config').item.json.supabaseKey }}`
+     - `Authorization` = `=Bearer {{ $('Config').item.json.supabaseKey }}`
+     - `Content-Type` = `image/png`
+   - **Body Content Type:** `Raw/Binary`
+   - **Input Data Field Name:** `data` (o campo binário do download)
+
+### Passo 20 — Save to image_variations
+
+1. Adicione **`Code`** → **`Format Image Variation`**
+
+```javascript
+const config = $('Config').item.json;
+const prompt = $('Parse Image Prompts').item.json;
+const permanentUrl = `${config.supabaseUrl}/storage/v1/object/public/content-images/${$('Prepare Upload').item.json.filename}`;
+
+return [{
+  json: {
+    idea_id: prompt.idea_id,
+    variation_number: prompt.variation_number,
+    image_url: permanentUrl,
+    prompt_used: prompt.prompt,
+    format: prompt.style === 'collage' ? 'collage' : (prompt.style === 'editorial' ? 'single_image' : 'single_image')
+  }
+}];
+```
+
+2. Adicione **`HTTP Request`** → **`Save Image Variation`**
+   - **Method:** `POST`
+   - **URL:** `={{ $('Config').item.json.supabaseUrl }}/rest/v1/image_variations`
+   - **Headers:** apikey, Authorization, Content-Type, `Prefer: return=representation`
+   - **JSON Body:** `={{ JSON.stringify($json) }}`
+
+---
+
+## Verificação do BLOCO 5
+
+Teste o workflow:
+
+1. ✅ Imagens visíveis no bucket `content-images` do Supabase Storage
+2. ✅ `image_variations` tem 3 rows por rank-1 idea (~21-24 total)
+3. ✅ URLs são permanentes (formato `supabase.co/storage/v1/object/public/content-images/...`)
+4. ✅ `prompt_used` preenchido em cada variation
+5. ✅ `variation_number` correto (1, 2, 3)
+
+> Salve o workflow antes de continuar para o BLOCO 6.
