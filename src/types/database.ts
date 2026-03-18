@@ -103,6 +103,7 @@ export interface ContentCycleRow {
   status: CycleStatus
   agent_outputs: Record<string, unknown>
   created_at: string
+  updated_at: string
 }
 
 export interface GeneratedIdeaRow {
