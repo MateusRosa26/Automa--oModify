@@ -566,7 +566,7 @@ return [{
      {{ $('Webhook').item.json.body.record.sync_source }}
      ```
    - **Operation**: `is equal to`
-   - **Value 2**: `dashboard` (Fixed)
+   - **Value 2**: ` ` (Fixed)
 
 ### Passo 5: Has Google Event ID? (IF)
 
