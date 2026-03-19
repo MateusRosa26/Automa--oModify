@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ChevronDown, Check, X, ArrowUpRight, Star, AlertTriangle } from 'lucide-react'
 import { ImageVariationGrid } from '@/components/content/ImageVariationGrid'
 import { FeedbackModal } from '@/components/content/FeedbackModal'
+import { PostPerformanceForm } from '@/components/content/PostPerformanceForm'
 import { promoteGeneratedIdeaToPost, updateIdeaApproval } from '@/app/actions/generated-ideas'
 import type { GeneratedIdeaRow, ImageVariationRow } from '@/types/database'
 
@@ -112,6 +113,12 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
           <div className="flex items-center gap-1.5 mt-3 text-xs text-green-700">
             <ArrowUpRight className="w-3.5 h-3.5" />
             Promovido para calendário
+          </div>
+        )}
+
+        {idea.approval_status === 'approved' && canEdit && (
+          <div className="mt-3">
+            <PostPerformanceForm ideaId={idea.id} />
           </div>
         )}
       </div>
