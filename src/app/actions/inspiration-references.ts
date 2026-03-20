@@ -53,3 +53,27 @@ export async function deleteReference(id: string) {
   await supabase.from('inspiration_references').delete().eq('id', id)
   revalidatePath('/dashboard/references')
 }
+
+const PAGE_SIZE = 20
+
+export async function getReferencesPaginated(offset: number = 0): Promise<{
+  references: InspirationReferenceRow[]
+  total: number
+}> {
+  const supabase = await createClient()
+
+  const { count } = await supabase
+    .from('inspiration_references')
+    .select('*', { count: 'exact', head: true })
+
+  const { data } = await supabase
+    .from('inspiration_references')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + PAGE_SIZE - 1)
+
+  return {
+    references: (data as InspirationReferenceRow[]) ?? [],
+    total: count ?? 0,
+  }
+}
