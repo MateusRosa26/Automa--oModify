@@ -75,7 +75,7 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
             onClick={() => setFilterType(type)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               filterType === type
-                ? 'bg-foreground text-background'
+                ? 'bg-primary text-primary-foreground'
                 : 'bg-secondary text-muted-foreground hover:bg-muted'
             }`}
           >

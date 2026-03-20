@@ -13,7 +13,7 @@ interface ChannelTabsProps {
 
 export function ChannelTabs({ selected, onChange }: ChannelTabsProps) {
   return (
-    <div className="flex gap-1 bg-secondary rounded-lg p-0.5">
+    <div className="flex gap-1 bg-muted rounded-lg p-0.5">
       {CHANNELS.map(ch => (
         <button
           key={ch.value}
