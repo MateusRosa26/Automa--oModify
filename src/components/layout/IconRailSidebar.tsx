@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
+import { ThemeToggle } from './ThemeToggle'
 import type { UserRole } from '@/types/database'
 
 const mainNavItems = [
@@ -132,8 +133,9 @@ export function IconRailSidebar({ userRole, userName }: IconRailSidebarProps) {
           })}
         </nav>
 
-        {/* User + logout */}
-        <div className="border-t border-border p-2">
+        {/* Theme toggle + logout */}
+        <div className="border-t border-border p-2 space-y-1">
+          <ThemeToggle />
           <Tooltip>
             <TooltipTrigger
               render={
