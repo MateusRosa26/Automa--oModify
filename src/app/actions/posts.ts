@@ -46,6 +46,17 @@ export async function updatePostStatus(postId: string, status: PostStatus) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Unauthorized')
 
+  // Validate status transition
+  const STATUS_ORDER: PostStatus[] = ['idea', 'draft', 'approved', 'published']
+  const { data: post } = await supabase.from('posts').select('status').eq('id', postId).single()
+  if (!post) throw new Error('Post não encontrado.')
+
+  const currentIndex = STATUS_ORDER.indexOf(post.status as PostStatus)
+  const nextIndex = STATUS_ORDER.indexOf(status)
+  if (nextIndex !== currentIndex + 1) {
+    throw new Error(`Transição inválida: ${post.status} → ${status}`)
+  }
+
   const { error } = await supabase
     .from('posts')
     .update({ status, sync_source: 'dashboard' })
