@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Eye, EyeOff, Trash2 } from 'lucide-react'
+import { Plus, Eye, EyeOff, Trash2, Pencil } from 'lucide-react'
 import { toggleReference, deleteReference } from '@/app/actions/inspiration-references'
 import { CreateReferenceModal } from './CreateReferenceModal'
+import { EditReferenceModal } from './EditReferenceModal'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import type { InspirationReferenceRow } from '@/types/database'
@@ -30,6 +31,7 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
   const [showModal, setShowModal] = useState(false)
   const [toggling, setToggling] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [editingRef, setEditingRef] = useState<InspirationReferenceRow | null>(null)
 
   const filtered = filterType === 'all'
     ? references
@@ -37,17 +39,27 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
 
   async function handleToggle(id: string, active: boolean) {
     setToggling(id)
-    await toggleReference(id, !active)
-    toast.success(active ? 'Referência desativada' : 'Referência ativada')
-    setToggling(null)
+    try {
+      await toggleReference(id, !active)
+      toast.success(active ? 'Referência desativada' : 'Referência ativada')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao alterar status.')
+    } finally {
+      setToggling(null)
+    }
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Tem certeza que deseja excluir esta referência?')) return
     setDeleting(id)
-    await deleteReference(id)
-    toast.success('Referência excluída')
-    setDeleting(null)
+    try {
+      await deleteReference(id)
+      toast.success('Referência excluída')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao excluir.')
+    } finally {
+      setDeleting(null)
+    }
   }
 
   return (
@@ -144,6 +156,9 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
                     {ref.active ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                     {ref.active ? 'Desativar' : 'Ativar'}
                   </button>
+                  <Button variant="ghost" size="icon" onClick={() => setEditingRef(ref)} aria-label="Editar referência">
+                    <Pencil className="h-4 w-4" />
+                  </Button>
                   <button
                     onClick={() => handleDelete(ref.id)}
                     disabled={deleting === ref.id}
@@ -161,6 +176,14 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
 
       {showModal && (
         <CreateReferenceModal onClose={() => setShowModal(false)} />
+      )}
+
+      {editingRef && (
+        <EditReferenceModal
+          reference={editingRef}
+          open={!!editingRef}
+          onOpenChange={(open) => { if (!open) setEditingRef(null) }}
+        />
       )}
     </div>
   )
