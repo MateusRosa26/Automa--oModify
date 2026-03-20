@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import type { GeneratedIdeaRow, ContentApprovalStatus } from '@/types/database'
+import { calculateAndSaveDiffs } from '@/app/actions/edit-diffs'
 
 export async function getIdeasByCycle(cycleId: string): Promise<GeneratedIdeaRow[]> {
   const supabase = await createClient()
@@ -89,6 +90,9 @@ export async function promoteGeneratedIdeaToPost(ideaId: string) {
     .from('generated_ideas')
     .update({ approval_status: 'approved', promoted_post_id: postId })
     .eq('id', ideaId)
+
+  // Calculate edit diffs (compares current state vs original_snapshot)
+  await calculateAndSaveDiffs(ideaId)
 
   await supabase.from('audit_log').insert({
     user_id: user.id,
