@@ -170,7 +170,11 @@
       "Bash(npx shadcn@latest init -d --base-color stone)",
       "Bash(npx shadcn@latest init --help)",
       "Bash(npx shadcn@latest init)",
-      "Bash(npx shadcn@latest init -d)"
+      "Bash(npx shadcn@latest init -d)",
+      "Bash(npx shadcn@latest add button card dialog input textarea select badge tabs table tooltip skeleton sonner alert-dialog dropdown-menu avatar progress separator scroll-area toggle-group collapsible chart)",
+      "Bash(__NEW_LINE_64e85b6f816e74ee__ echo:*)",
+      "Bash(__NEW_LINE_3e53105991bc065c__ echo:*)",
+      "Bash(npx tsc:*)"
     ]
   }
 }
