@@ -17,42 +17,42 @@ export function GoalCard({ goal, isCurrent }: GoalCardProps) {
   const monthLabel = format(new Date(goal.month + 'T12:00:00'), 'MMMM yyyy', { locale: ptBR })
 
   return (
-    <div className={`bg-white border rounded-xl shadow-sm ${isCurrent ? 'border-blue-300 ring-1 ring-blue-100' : 'border-gray-200'}`}>
+    <div className={`bg-card border rounded-xl ${isCurrent ? 'border-primary/50 ring-1 ring-primary/20' : 'border-border'}`}>
       <div className="p-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h3 className="text-sm font-semibold text-gray-900 capitalize">{monthLabel}</h3>
+            <h3 className="text-sm font-semibold text-foreground capitalize">{monthLabel}</h3>
             {isCurrent && (
-              <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">Mês atual</span>
+              <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full font-medium">Mês atual</span>
             )}
           </div>
-          <button onClick={() => setExpanded(e => !e)} className="text-gray-400 hover:text-gray-600">
+          <button onClick={() => setExpanded(e => !e)} className="text-muted-foreground hover:text-foreground">
             <ChevronDown className={`w-5 h-5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
         </div>
 
         <div className="flex items-center gap-6 mt-3 text-sm">
           {goal.followers_target && (
-            <div className="flex items-center gap-1.5 text-gray-600">
-              <Users className="w-3.5 h-3.5 text-gray-400" />
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Users className="w-3.5 h-3.5 text-muted-foreground" />
               <span>{goal.followers_target.toLocaleString('pt-BR')} seguidores</span>
             </div>
           )}
           {goal.reach_target && (
-            <div className="flex items-center gap-1.5 text-gray-600">
-              <Eye className="w-3.5 h-3.5 text-gray-400" />
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Eye className="w-3.5 h-3.5 text-muted-foreground" />
               <span>{goal.reach_target.toLocaleString('pt-BR')} alcance</span>
             </div>
           )}
           {goal.engagement_rate_target && (
-            <div className="flex items-center gap-1.5 text-gray-600">
-              <TrendingUp className="w-3.5 h-3.5 text-gray-400" />
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
               <span>{goal.engagement_rate_target}% engajamento</span>
             </div>
           )}
           {goal.post_frequency && (
-            <div className="flex items-center gap-1.5 text-gray-600">
-              <Calendar className="w-3.5 h-3.5 text-gray-400" />
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
               <span>{goal.post_frequency} posts/mês</span>
             </div>
           )}
@@ -60,19 +60,19 @@ export function GoalCard({ goal, isCurrent }: GoalCardProps) {
       </div>
 
       {expanded && (
-        <div className="border-t border-gray-100 px-5 py-4 space-y-3">
+        <div className="border-t border-border px-5 py-4 space-y-3">
           {goal.strategic_context && (
             <div>
-              <p className="text-xs font-medium text-gray-500 mb-1">Contexto estratégico</p>
-              <p className="text-sm text-gray-700">{goal.strategic_context}</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Contexto estratégico</p>
+              <p className="text-sm text-foreground">{goal.strategic_context}</p>
             </div>
           )}
           {goal.content_priorities.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-gray-500 mb-1.5">Prioridades de conteúdo</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1.5">Prioridades de conteúdo</p>
               <div className="flex flex-wrap gap-1.5">
                 {goal.content_priorities.map((p, i) => (
-                  <span key={i} className="text-xs bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full">
+                  <span key={i} className="text-xs bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full">
                     {p}
                   </span>
                 ))}

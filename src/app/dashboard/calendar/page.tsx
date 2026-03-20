@@ -23,8 +23,8 @@ export default async function CalendarPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Calendário de posts</h1>
-        <p className="text-gray-500 text-sm mt-1">Planeje e acompanhe suas publicações</p>
+        <h1 className="text-2xl font-bold text-foreground">Calendário de posts</h1>
+        <p className="text-muted-foreground text-sm mt-1">Planeje e acompanhe suas publicações</p>
       </div>
       <CalendarView
         posts={(posts as PostRow[]) ?? []}

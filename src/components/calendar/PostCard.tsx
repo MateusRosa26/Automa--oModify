@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { Instagram, Facebook, Twitter, Youtube, ExternalLink, ChevronDown, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import type { PostRow } from '@/types/database'
 import { updatePostStatus, deletePost } from '@/app/actions/posts'
 
@@ -13,10 +16,10 @@ const PLATFORM_ICONS: Record<string, React.ReactNode> = {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  idea: 'bg-gray-100 text-gray-600',
-  draft: 'bg-yellow-100 text-yellow-700',
-  approved: 'bg-blue-100 text-blue-700',
-  published: 'bg-green-100 text-green-700',
+  idea: 'bg-gray-500/20 text-gray-400',
+  draft: 'bg-yellow-500/20 text-yellow-400',
+  approved: 'bg-blue-500/20 text-blue-400',
+  published: 'bg-green-500/20 text-green-400',
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -45,19 +48,22 @@ export function PostCard({ post, canEdit }: PostCardProps) {
     setLoading(true)
     try {
       await updatePostStatus(post.id, nextStatus)
+      toast.success(`Status atualizado para ${STATUS_LABELS[nextStatus]}`)
+    } catch (err) {
+      toast.error('Erro ao atualizar status: ' + (err instanceof Error ? err.message : 'Erro desconhecido'))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-card border border-border rounded-lg p-3 hover:ring-1 hover:ring-foreground/10 transition-shadow">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-gray-900 truncate">{post.title}</p>
+          <p className="text-sm font-medium text-foreground truncate">{post.title}</p>
           <div className="flex items-center gap-1 mt-1 flex-wrap">
             {post.platforms.map(p => (
-              <span key={p} className="inline-flex items-center gap-0.5 text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded px-1.5 py-0.5">
+              <span key={p} className="inline-flex items-center gap-0.5 text-xs text-muted-foreground bg-secondary border border-border rounded px-1.5 py-0.5">
                 {PLATFORM_ICONS[p] ?? null}
                 {p}
               </span>
@@ -71,7 +77,7 @@ export function PostCard({ post, canEdit }: PostCardProps) {
           {canEdit && (
             <button
               onClick={() => setOpen(o => !o)}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-muted-foreground hover:text-foreground"
             >
               <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
@@ -80,7 +86,7 @@ export function PostCard({ post, canEdit }: PostCardProps) {
       </div>
 
       {post.scheduled_at && (
-        <p className="text-xs text-gray-400 mt-1.5">
+        <p className="text-xs text-muted-foreground mt-1.5">
           {new Date(post.scheduled_at).toLocaleString('pt-BR', {
             day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
           })}
@@ -88,22 +94,22 @@ export function PostCard({ post, canEdit }: PostCardProps) {
       )}
 
       {open && canEdit && (
-        <div className="mt-2 pt-2 border-t border-gray-100 flex items-center gap-2">
+        <div className="mt-2 pt-2 border-t border-border flex items-center gap-2">
           {nextStatus && (
-            <button
+            <Button
+              size="xs"
               onClick={handleAdvanceStatus}
               disabled={loading}
-              className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded disabled:opacity-50"
             >
               {loading ? '…' : `→ ${STATUS_LABELS[nextStatus]}`}
-            </button>
+            </Button>
           )}
           {post.creative_url && (
             <a
               href={post.creative_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-blue-600 hover:underline flex items-center gap-0.5"
+              className="text-xs text-primary hover:underline flex items-center gap-0.5"
             >
               <ExternalLink className="w-3 h-3" /> Criativo
             </a>
@@ -112,10 +118,17 @@ export function PostCard({ post, canEdit }: PostCardProps) {
             onClick={async () => {
               if (!confirm('Excluir este post?')) return
               setLoading(true)
-              try { await deletePost(post.id) } finally { setLoading(false) }
+              try {
+                await deletePost(post.id)
+                toast.success('Post excluído')
+              } catch (err) {
+                toast.error('Erro ao excluir: ' + (err instanceof Error ? err.message : 'Erro desconhecido'))
+              } finally {
+                setLoading(false)
+              }
             }}
             disabled={loading}
-            className="text-xs text-red-500 hover:text-red-700 px-2 py-1 rounded hover:bg-red-50 disabled:opacity-50 ml-auto"
+            className="text-xs text-destructive hover:text-destructive/80 px-2 py-1 rounded hover:bg-destructive/10 disabled:opacity-50 ml-auto"
           >
             <Trash2 className="w-3 h-3" />
           </button>

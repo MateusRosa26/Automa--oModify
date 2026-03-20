@@ -1,8 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { toast } from 'sonner'
 import { createPost } from '@/app/actions/posts'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog'
 import type { UserRow, PostStatus } from '@/types/database'
 
 const PLATFORMS = ['instagram', 'facebook', 'twitter', 'youtube', 'tiktok', 'linkedin']
@@ -43,44 +52,43 @@ export function CreatePostModal({ onClose, users, defaultDate }: CreatePostModal
         creativeUrl: creativeUrl || null,
         status,
       })
+      toast.success('Post criado')
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao criar post')
+      const msg = err instanceof Error ? err.message : 'Erro ao criar post'
+      setError(msg)
+      toast.error('Erro: ' + msg)
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-base font-semibold text-gray-900">Novo post</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Novo post</DialogTitle>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">
+            <div className="bg-destructive/10 border border-destructive/30 text-destructive text-sm rounded-lg px-3 py-2">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Título *</label>
-            <input
+            <label className="block text-sm font-medium text-foreground mb-1">Título *</label>
+            <Input
               value={title}
               onChange={e => setTitle(e.target.value)}
               required
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Ex: Promoção de fim de semana"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Plataformas</label>
+            <label className="block text-sm font-medium text-foreground mb-2">Plataformas</label>
             <div className="flex flex-wrap gap-2">
               {PLATFORMS.map(p => (
                 <button
@@ -89,8 +97,8 @@ export function CreatePostModal({ onClose, users, defaultDate }: CreatePostModal
                   onClick={() => togglePlatform(p)}
                   className={`text-xs px-3 py-1.5 rounded-full border transition-colors capitalize ${
                     platforms.includes(p)
-                      ? 'bg-blue-600 border-blue-600 text-white'
-                      : 'border-gray-300 text-gray-600 hover:border-blue-400'
+                      ? 'bg-primary border-primary text-primary-foreground'
+                      : 'border-border text-muted-foreground hover:border-primary/50'
                   }`}
                 >
                   {p}
@@ -101,11 +109,11 @@ export function CreatePostModal({ onClose, users, defaultDate }: CreatePostModal
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <label className="block text-sm font-medium text-foreground mb-1">Status</label>
               <select
                 value={status}
                 onChange={e => setStatus(e.target.value as PostStatus)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="idea">Ideia</option>
                 <option value="draft">Rascunho</option>
@@ -114,22 +122,21 @@ export function CreatePostModal({ onClose, users, defaultDate }: CreatePostModal
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Data/hora</label>
-              <input
+              <label className="block text-sm font-medium text-foreground mb-1">Data/hora</label>
+              <Input
                 type="datetime-local"
                 value={scheduledAt}
                 onChange={e => setScheduledAt(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Responsável</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Responsável</label>
             <select
               value={assignedTo}
               onChange={e => setAssignedTo(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="">— nenhum —</option>
               {users.map(u => (
@@ -139,34 +146,25 @@ export function CreatePostModal({ onClose, users, defaultDate }: CreatePostModal
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Link do criativo</label>
-            <input
+            <label className="block text-sm font-medium text-foreground mb-1">Link do criativo</label>
+            <Input
               type="url"
               value={creativeUrl}
               onChange={e => setCreativeUrl(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="https://drive.google.com/…"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-sm text-gray-500 hover:text-gray-700 px-4 py-2"
-            >
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2 rounded-lg disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={loading}>
               {loading ? 'Criando…' : 'Criar post'}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
