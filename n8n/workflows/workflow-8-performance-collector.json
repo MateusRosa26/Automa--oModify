@@ -1,0 +1,71 @@
+{
+  "name": "Workflow 8 — Performance Collector (Daily 10h)",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 24, "triggerAtHour": 10 }] } },
+      "id": "schedule-daily",
+      "name": "Schedule Daily 10h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Config — see w8-performance-collector.js NODE 1\nconst SK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6dmZ3aHV3ZWtwdmZlcmd2dW1xIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MzQwODA0OCwiZXhwIjoyMDg4OTg0MDQ4fQ.RKGLUZDtiaaFNCPUub47GtGLu9bpS41fFhldbT5hy6E';\nreturn [{ json: { supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co', supabaseKey: SK } }];"
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fetch Posts — see w8-performance-collector.js NODE 2\nconst config = $('Config').item.json;\nconst url = config.supabaseUrl;\nconst key = config.supabaseKey;\nconst headers = { 'apikey': key, 'Authorization': 'Bearer ' + key };\n\nconst posts = await this.helpers.httpRequest({ method: 'GET', url: url + '/rest/v1/posts?instagram_post_id=not.is.null&select=id,instagram_post_id,created_at', headers });\nconst perfRecords = await this.helpers.httpRequest({ method: 'GET', url: url + '/rest/v1/post_performance?metrics_finalized=eq.true&select=post_id', headers });\n\nconst finalizedPostIds = new Set((perfRecords || []).map(p => p.post_id));\nconst now = new Date();\n\nconst toFetch = (posts || []).filter(p => { if (finalizedPostIds.has(p.id)) return false; const postAge = (now - new Date(p.created_at)) / (1000 * 60 * 60); return postAge >= 48; });\n\nif (toFetch.length === 0) return [{ json: { skip: true, reason: 'No posts need metric fetching' } }];\n\nreturn toFetch.map(p => ({ json: { postId: p.id, shortcode: p.instagram_post_id, postAge: Math.floor((now - new Date(p.created_at)) / (1000 * 60 * 60 * 24)), config } }));"
+      },
+      "id": "fetch-posts",
+      "name": "Fetch Posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "conditions": { "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" }, "conditions": [{ "id": "skip-check", "leftValue": "={{ $json.skip }}", "rightValue": true, "operator": { "type": "boolean", "operation": "notEqual" } }] }
+      },
+      "id": "filter-skip",
+      "name": "Filter Skip",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fetch Metrics — see w8-performance-collector.js NODE 3\n// NOTE: Instagram Graph API integration requires Facebook token configured in n8n credentials\n// Until configured, this node will skip gracefully\nconst item = $input.first().json;\nconst config = item.config;\n\n// For now, skip if no IG token — operator must configure Facebook Graph API credential\nreturn [{ json: { ...item, skip: true, reason: 'Instagram Graph API token not yet configured. Use manual PostPerformanceForm.' } }];"
+      },
+      "id": "fetch-metrics",
+      "name": "Fetch IG Metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Save Metrics — see w8-performance-collector.js NODE 4\nconst item = $input.first().json;\nif (item.skip) return [{ json: item }];\n\nconst config = item.config;\nconst url = config.supabaseUrl;\nconst key = config.supabaseKey;\nconst headers = { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' };\nconst m = item.metrics;\n\nconst existing = await this.helpers.httpRequest({ method: 'GET', url: url + '/rest/v1/post_performance?post_id=eq.' + item.postId + '&limit=1', headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } });\n\nif (existing && existing.length > 0) {\n  await this.helpers.httpRequest({ method: 'PATCH', url: url + '/rest/v1/post_performance?id=eq.' + existing[0].id, headers, body: JSON.stringify({ likes: m.likes, comments: m.comments, saves: m.saves, shares: m.shares, reach: m.reach, impressions: m.impressions, engagement_rate: m.engagement_rate, metrics_finalized: item.shouldFinalize }) });\n} else {\n  await this.helpers.httpRequest({ method: 'POST', url: url + '/rest/v1/post_performance', headers, body: JSON.stringify({ post_id: item.postId, likes: m.likes, comments: m.comments, saves: m.saves, shares: m.shares, reach: m.reach, impressions: m.impressions, engagement_rate: m.engagement_rate, metrics_finalized: item.shouldFinalize, published_at: new Date().toISOString() }) });\n}\n\nreturn [{ json: { status: item.shouldFinalize ? 'finalized' : 'updated', postId: item.postId, engagement_rate: m.engagement_rate } }];"
+      },
+      "id": "save-metrics",
+      "name": "Save Metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 0]
+    }
+  ],
+  "connections": {
+    "Schedule Daily 10h": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
+    "Config": { "main": [[{ "node": "Fetch Posts", "type": "main", "index": 0 }]] },
+    "Fetch Posts": { "main": [[{ "node": "Filter Skip", "type": "main", "index": 0 }]] },
+    "Filter Skip": { "main": [[{ "node": "Fetch IG Metrics", "type": "main", "index": 0 }]] },
+    "Fetch IG Metrics": { "main": [[{ "node": "Save Metrics", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "America/Sao_Paulo" }
+}
