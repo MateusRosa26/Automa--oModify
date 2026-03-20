@@ -1,7 +1,6 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { revalidatePath } from 'next/cache'
 
 export async function submitFeedback(data: {
   entityType: 'idea' | 'image'
@@ -22,5 +21,5 @@ export async function submitFeedback(data: {
   })
 
   if (error) throw new Error(error.message)
-  revalidatePath('/dashboard/content')
+  // Note: revalidatePath is NOT called here — the caller (updateIdeaApproval) handles revalidation
 }

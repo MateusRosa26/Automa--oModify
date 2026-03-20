@@ -45,15 +45,23 @@ export function FeedbackModal({ entityType, entityId, onSubmit, onClose }: Feedb
     if (selected.length === 0 && !notes.trim()) return
     setSubmitting(true)
     try {
-      await submitFeedback({
-        entityType,
-        entityId,
-        feedbackType: selected,
-        feedbackNotes: notes,
-      })
+      // Save feedback log (non-critical — don't block rejection if this fails)
+      try {
+        await submitFeedback({
+          entityType,
+          entityId,
+          feedbackType: selected,
+          feedbackNotes: notes,
+        })
+      } catch {
+        // Feedback log failed, but continue with rejection
+        console.warn('[FeedbackModal] submitFeedback failed, continuing with rejection')
+      }
+
+      // Actually reject the idea (this is the critical operation)
       await onSubmit(selected, notes)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Erro ao enviar feedback.')
+      toast.error(err instanceof Error ? err.message : 'Erro ao reprovar.')
     } finally {
       setSubmitting(false)
     }
