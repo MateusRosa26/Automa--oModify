@@ -1,0 +1,32 @@
+'use client'
+
+const CHANNELS = [
+  { value: 'all', label: 'Todos' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'tiktok', label: 'TikTok' },
+] as const
+
+interface ChannelTabsProps {
+  selected: string
+  onChange: (channel: string) => void
+}
+
+export function ChannelTabs({ selected, onChange }: ChannelTabsProps) {
+  return (
+    <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
+      {CHANNELS.map(ch => (
+        <button
+          key={ch.value}
+          onClick={() => onChange(ch.value)}
+          className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+            selected === ch.value
+              ? 'bg-white text-gray-900 shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          {ch.label}
+        </button>
+      ))}
+    </div>
+  )
+}

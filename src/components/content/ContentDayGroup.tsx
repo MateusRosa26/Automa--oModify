@@ -12,15 +12,12 @@ interface ContentDayGroupProps {
   canEdit: boolean
 }
 
-export function ContentDayGroup({ date, ideas, imagesByIdea, canEdit }: ContentDayGroupProps) {
-  const dateLabel = format(new Date(date + 'T12:00:00'), "EEEE, d 'de' MMMM", { locale: ptBR })
+function ChannelGroup({ channel, ideas, imagesByIdea, canEdit }: { channel: string; ideas: GeneratedIdeaRow[]; imagesByIdea: Record<string, ImageVariationRow[]>; canEdit: boolean }) {
   const recommended = ideas.find(i => i.recommendation_rank === 1)
   const fallbacks = ideas.filter(i => i.recommendation_rank > 1)
 
   return (
     <div>
-      <h2 className="text-sm font-semibold text-gray-700 mb-3 capitalize">{dateLabel}</h2>
-
       {recommended && (
         <GeneratedIdeaCard
           idea={recommended}
@@ -47,6 +44,41 @@ export function ContentDayGroup({ date, ideas, imagesByIdea, canEdit }: ContentD
             ))}
           </div>
         </details>
+      )}
+    </div>
+  )
+}
+
+export function ContentDayGroup({ date, ideas, imagesByIdea, canEdit }: ContentDayGroupProps) {
+  const dateLabel = format(new Date(date + 'T12:00:00'), "EEEE, d 'de' MMMM", { locale: ptBR })
+
+  // Group by channel
+  const channels = [...new Set(ideas.map(i => i.channel ?? 'instagram'))]
+  const hasMultipleChannels = channels.length > 1
+
+  return (
+    <div>
+      <h2 className="text-sm font-semibold text-gray-700 mb-3 capitalize">{dateLabel}</h2>
+
+      {hasMultipleChannels ? (
+        <div className="space-y-4">
+          {channels.sort().map(channel => (
+            <ChannelGroup
+              key={channel}
+              channel={channel}
+              ideas={ideas.filter(i => (i.channel ?? 'instagram') === channel)}
+              imagesByIdea={imagesByIdea}
+              canEdit={canEdit}
+            />
+          ))}
+        </div>
+      ) : (
+        <ChannelGroup
+          channel={channels[0] ?? 'instagram'}
+          ideas={ideas}
+          imagesByIdea={imagesByIdea}
+          canEdit={canEdit}
+        />
       )}
     </div>
   )

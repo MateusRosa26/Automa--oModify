@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ContentDayGroup } from '@/components/content/ContentDayGroup'
+import { ChannelTabs } from '@/components/content/ChannelTabs'
 import type { ContentCycleRow, GeneratedIdeaRow, ImageVariationRow, ContentApprovalStatus } from '@/types/database'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -29,9 +30,11 @@ interface ContentReviewClientProps {
 
 export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit }: ContentReviewClientProps) {
   const [filterStatus, setFilterStatus] = useState<ContentApprovalStatus | 'all'>('all')
+  const [channelFilter, setChannelFilter] = useState('all')
 
   const filteredIdeas = ideas.filter(idea => {
     if (filterStatus !== 'all' && idea.approval_status !== filterStatus) return false
+    if (channelFilter !== 'all' && (idea.channel ?? 'instagram') !== channelFilter) return false
     return true
   })
 
@@ -60,6 +63,7 @@ export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit }: Co
       </div>
 
       <div className="flex items-center gap-3 mb-5">
+        <ChannelTabs selected={channelFilter} onChange={setChannelFilter} />
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value as ContentApprovalStatus | 'all')}

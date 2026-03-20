@@ -25,6 +25,12 @@ const FORMAT_LABELS: Record<string, string> = {
   carousel: 'Carrossel',
   collage: 'Colagem',
   single_image: 'Imagem única',
+  reel: 'Reel',
+}
+
+const CHANNEL_BADGES: Record<string, { label: string; className: string }> = {
+  instagram: { label: 'Instagram', className: 'bg-pink-50 text-pink-600' },
+  tiktok: { label: 'TikTok', className: 'bg-gray-900 text-white' },
 }
 
 interface GeneratedIdeaCardProps {
@@ -68,6 +74,11 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
               {idea.format && (
                 <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
                   {FORMAT_LABELS[idea.format] ?? idea.format}
+                </span>
+              )}
+              {idea.channel && CHANNEL_BADGES[idea.channel] && (
+                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${CHANNEL_BADGES[idea.channel].className}`}>
+                  {CHANNEL_BADGES[idea.channel].label}
                 </span>
               )}
               {idea.content_pillar && (
