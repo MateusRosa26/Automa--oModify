@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { Sidebar } from '@/components/layout/Sidebar'
+import { IconRailSidebar } from '@/components/layout/IconRailSidebar'
+import { Toaster } from '@/components/ui/sonner'
 import type { UserRow } from '@/types/database'
 
 export default async function DashboardLayout({
@@ -20,17 +21,16 @@ export default async function DashboardLayout({
     .single()
 
   const profile = data as UserRow | null
-
-  // If profile not found, show minimal layout instead of redirect loop
   const role = profile?.role ?? 'operator'
   const name = profile?.name ?? user.email ?? 'Usuário'
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <Sidebar userRole={role} userName={name} />
-      <main className="flex-1 ml-60 p-8">
+    <div className="flex min-h-screen bg-background">
+      <IconRailSidebar userRole={role} userName={name} />
+      <main className="flex-1 p-6 md:ml-14">
         {children}
       </main>
+      <Toaster />
     </div>
   )
 }
