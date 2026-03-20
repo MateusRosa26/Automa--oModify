@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import { ThemeToggle } from './ThemeToggle'
+import { toast } from 'sonner'
 import type { UserRole } from '@/types/database'
 
 const mainNavItems = [
@@ -26,7 +27,6 @@ const mainNavItems = [
 
 const settingsNavItems = [
   { href: '/dashboard/brand', label: 'Marca', icon: Palette },
-  { href: '/dashboard/settings', label: 'Configurações', icon: Settings, roles: ['admin'] as UserRole[] },
   { href: '/dashboard/users', label: 'Usuários', icon: Users, roles: ['admin'] as UserRole[] },
 ]
 
@@ -41,8 +41,12 @@ export function IconRailSidebar({ userRole, userName }: IconRailSidebarProps) {
   const supabase = createClient()
 
   async function handleLogout() {
-    await supabase.auth.signOut()
-    router.push('/auth/login')
+    try {
+      await supabase.auth.signOut()
+      router.push('/auth/login')
+    } catch {
+      toast.error('Erro ao sair. Tente novamente.')
+    }
   }
 
   const isActive = (href: string, exact?: boolean) =>
