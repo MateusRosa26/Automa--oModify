@@ -53,15 +53,21 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
     try {
       await promoteGeneratedIdeaToPost(idea.id)
       toast.success('Ideia aprovada e promovida ao calendário')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao aprovar ideia.')
     } finally {
       setPromoting(false)
     }
   }
 
   async function handleReject(reasons: string[], notes: string) {
-    await updateIdeaApproval(idea.id, 'rejected', reasons, notes)
-    setShowFeedback(false)
-    toast.success('Ideia reprovada')
+    try {
+      await updateIdeaApproval(idea.id, 'rejected', reasons, notes)
+      setShowFeedback(false)
+      toast.success('Ideia reprovada')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao rejeitar ideia.')
+    }
   }
 
   return (
