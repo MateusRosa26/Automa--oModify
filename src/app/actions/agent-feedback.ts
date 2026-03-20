@@ -20,6 +20,8 @@ export async function submitFeedback(data: {
     reviewed_by: user.id,
   })
 
-  if (error) throw new Error(error.message)
-  // Note: revalidatePath is NOT called here — the caller (updateIdeaApproval) handles revalidation
+  if (error) {
+    console.error('[submitFeedback] Supabase error:', error.code, error.message, error.details)
+    throw new Error(error.message)
+  }
 }

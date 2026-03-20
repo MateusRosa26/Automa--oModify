@@ -53,9 +53,9 @@ export function FeedbackModal({ entityType, entityId, onSubmit, onClose }: Feedb
           feedbackType: selected,
           feedbackNotes: notes,
         })
-      } catch {
+      } catch (feedbackErr) {
         // Feedback log failed, but continue with rejection
-        console.warn('[FeedbackModal] submitFeedback failed, continuing with rejection')
+        console.error('[FeedbackModal] submitFeedback failed:', feedbackErr instanceof Error ? feedbackErr.message : feedbackErr)
       }
 
       // Actually reject the idea (this is the critical operation)
