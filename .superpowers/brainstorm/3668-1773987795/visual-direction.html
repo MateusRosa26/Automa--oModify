@@ -1,0 +1,96 @@
+<h2>Qual direção visual para o dashboard?</h2>
+<p class="subtitle">Considere o público (equipe de marketing da Modify) e o tipo de dados (conteúdo, métricas, calendário)</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="clean-minimal" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #fafafa; padding: 24px;">
+      <div style="display:flex; gap:12px; margin-bottom:16px;">
+        <div style="flex:1; background:white; border:1px solid #e5e7eb; border-radius:12px; padding:16px;">
+          <div style="font-size:11px; color:#9ca3af; margin-bottom:4px;">Alcance</div>
+          <div style="font-size:24px; font-weight:700; color:#111;">12.4K</div>
+          <div style="font-size:11px; color:#22c55e;">↑ 12%</div>
+        </div>
+        <div style="flex:1; background:white; border:1px solid #e5e7eb; border-radius:12px; padding:16px;">
+          <div style="font-size:11px; color:#9ca3af; margin-bottom:4px;">Engajamento</div>
+          <div style="font-size:24px; font-weight:700; color:#111;">4.2%</div>
+          <div style="font-size:11px; color:#22c55e;">↑ 0.8%</div>
+        </div>
+      </div>
+      <div style="background:white; border:1px solid #e5e7eb; border-radius:12px; padding:16px; height:60px; display:flex; align-items:center; justify-content:center;">
+        <div style="width:100%; height:30px; background:linear-gradient(90deg, #e0e7ff 0%, #818cf8 50%, #6366f1 100%); border-radius:6px; opacity:0.6;"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Clean Minimal</h3>
+      <p>Fundo claro, cards brancos, bordas suaves. Inspirado em <strong>Linear</strong> e <strong>Vercel</strong>. Tipografia limpa, muito espaço em branco, dados respiram.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="warm-brand" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #fdf8f4; padding: 24px;">
+      <div style="display:flex; gap:12px; margin-bottom:16px;">
+        <div style="flex:1; background:white; border:1px solid #f0e0d0; border-radius:12px; padding:16px;">
+          <div style="font-size:11px; color:#b08968; margin-bottom:4px;">Alcance</div>
+          <div style="font-size:24px; font-weight:700; color:#3d2c1e;">12.4K</div>
+          <div style="font-size:11px; color:#C97B4B;">↑ 12%</div>
+        </div>
+        <div style="flex:1; background:white; border:1px solid #f0e0d0; border-radius:12px; padding:16px;">
+          <div style="font-size:11px; color:#b08968; margin-bottom:4px;">Engajamento</div>
+          <div style="font-size:24px; font-weight:700; color:#3d2c1e;">4.2%</div>
+          <div style="font-size:11px; color:#C97B4B;">↑ 0.8%</div>
+        </div>
+      </div>
+      <div style="background:white; border:1px solid #f0e0d0; border-radius:12px; padding:16px; height:60px; display:flex; align-items:center; justify-content:center;">
+        <div style="width:100%; height:30px; background:linear-gradient(90deg, #fde8d8 0%, #C97B4B 50%, #a0613a 100%); border-radius:6px; opacity:0.6;"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Warm Brand</h3>
+      <p>Tons quentes da Modify (#C97B4B como accent). Fundo creme suave, bordas orgânicas. Sente-se como a marca — moda autoral, acolhimento, brasilidade.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="dark-pro" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #0f1117; padding: 24px;">
+      <div style="display:flex; gap:12px; margin-bottom:16px;">
+        <div style="flex:1; background:#1a1d27; border:1px solid #2a2d3a; border-radius:12px; padding:16px;">
+          <div style="font-size:11px; color:#8b8fa3; margin-bottom:4px;">Alcance</div>
+          <div style="font-size:24px; font-weight:700; color:#f0f0f0;">12.4K</div>
+          <div style="font-size:11px; color:#34d399;">↑ 12%</div>
+        </div>
+        <div style="flex:1; background:#1a1d27; border:1px solid #2a2d3a; border-radius:12px; padding:16px;">
+          <div style="font-size:11px; color:#8b8fa3; margin-bottom:4px;">Engajamento</div>
+          <div style="font-size:24px; font-weight:700; color:#f0f0f0;">4.2%</div>
+          <div style="font-size:11px; color:#34d399;">↑ 0.8%</div>
+        </div>
+      </div>
+      <div style="background:#1a1d27; border:1px solid #2a2d3a; border-radius:12px; padding:16px; height:60px; display:flex; align-items:center; justify-content:center;">
+        <div style="width:100%; height:30px; background:linear-gradient(90deg, #1e293b 0%, #6366f1 50%, #8b5cf6 100%); border-radius:6px; opacity:0.7;"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — Dark Pro</h3>
+      <p>Tema escuro profissional. Inspirado em <strong>PostHog</strong> e <strong>Stripe</strong>. Contraste alto, dados se destacam. Sensação premium, mas pode ser pesado para uso prolongado.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="pros-cons" style="margin-top:24px;">
+  <div class="pros">
+    <h4>Recomendação</h4>
+    <ul>
+      <li><strong>B (Warm Brand)</strong> — O dashboard é interno para a equipe Modify. Usar a identidade visual da marca reforça a experiência e diferencia de dashboards genéricos. Tons quentes são agradáveis para uso prolongado.</li>
+      <li>Pode combinar com opção A para páginas de dados pesados (tabelas, métricas) e usar tons quentes nos headers e navegação.</li>
+    </ul>
+  </div>
+  <div class="cons">
+    <h4>Considerações</h4>
+    <ul>
+      <li>A é mais seguro e fácil de manter — padrão da indústria</li>
+      <li>C funciona bem para analytics, mas cansa em uso diário</li>
+      <li>Híbrido (A+B) é o mais versátil mas demora mais para implementar</li>
+    </ul>
+  </div>
+</div>

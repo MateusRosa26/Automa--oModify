@@ -164,7 +164,13 @@
       "Bash(python3:*)",
       "Bash(N8N_MCP=\"https://modify.app.n8n.cloud/mcp-server/http\" N8N_TOKEN=\"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiMmRhNzcxZC1kNDgwLTQ1MGItOGNlNS1kOThkNTRlOWRiYjYiLCJpc3MiOiJuOG4iLCJhdWQiOiJtY3Atc2VydmVyLWFwaSIsImp0aSI6ImQwZmM3OWMxLTE3MzctNDcxZS04MDE3LWI3Y2I4ZDFjYTE3OSIsImlhdCI6MTc3Mzc5NjM1NH0.nDOimNy7_YbNg6Pso-srrBB-vZDjfcHG-ptgQvNqs4k\" __NEW_LINE_66c85c389df1e821__ curl -s -X POST \"$N8N_MCP\" -H \"Authorization: $N8N_TOKEN\" -H \"Content-Type: application/json\" -H \"Accept: application/json, text/event-stream\" -d '{\"\"\"\"jsonrpc\"\"\"\":\"\"\"\"2.0\"\"\"\",\"\"\"\"id\"\"\"\":600,\"\"\"\"method\"\"\"\":\"\"\"\"tools/call\"\"\"\",\"\"\"\"params\"\"\"\":{\"\"\"\"name\"\"\"\":\"\"\"\"get_workflow_details\"\"\"\",\"\"\"\"arguments\"\"\"\":{\"\"\"\"workflowId\"\"\"\":\"\"\"\"Jbv6dwwObfrs7APp\"\"\"\"}}}')",
       "Bash(N8N_MCP=\"https://modify.app.n8n.cloud/mcp-server/http\" N8N_TOKEN=\"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiMmRhNzcxZC1kNDgwLTQ1MGItOGNlNS1kOThkNTRlOWRiYjYiLCJpc3MiOiJuOG4iLCJhdWQiOiJtY3Atc2VydmVyLWFwaSIsImp0aSI6ImQwZmM3OWMxLTE3MzctNDcxZS04MDE3LWI3Y2I4ZDFjYTE3OSIsImlhdCI6MTc3Mzc5NjM1NH0.nDOimNy7_YbNg6Pso-srrBB-vZDjfcHG-ptgQvNqs4k\" __NEW_LINE_466790cf3169f18b__ curl -s -X POST \"$N8N_MCP\" -H \"Authorization: $N8N_TOKEN\" -H \"Content-Type: application/json\" -H \"Accept: application/json, text/event-stream\" -d '{\"\"\"\"jsonrpc\"\"\"\":\"\"\"\"2.0\"\"\"\",\"\"\"\"id\"\"\"\":620,\"\"\"\"method\"\"\"\":\"\"\"\"tools/call\"\"\"\",\"\"\"\"params\"\"\"\":{\"\"\"\"name\"\"\"\":\"\"\"\"search_workflows\"\"\"\",\"\"\"\"arguments\"\"\"\":{\"\"\"\"limit\"\"\"\":10}}}')",
-      "Bash(gh auth:*)"
+      "Bash(gh auth:*)",
+      "Bash(bash scripts/start-server.sh --project-dir \"/mnt/c/Users/mateu/OneDrive/Desktop/AutomaçãoModify\")",
+      "Bash(wc:*)",
+      "Bash(npx shadcn@latest init -d --base-color stone)",
+      "Bash(npx shadcn@latest init --help)",
+      "Bash(npx shadcn@latest init)",
+      "Bash(npx shadcn@latest init -d)"
     ]
   }
 }
