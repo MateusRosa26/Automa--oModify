@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { Instagram, Facebook, Twitter, Youtube, ExternalLink, ChevronDown, Trash2 } from 'lucide-react'
+import { Instagram, Facebook, Twitter, Youtube, ExternalLink, ChevronDown, Trash2, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import type { PostRow } from '@/types/database'
+import type { PostRow, UserRow } from '@/types/database'
 import { updatePostStatus, deletePost } from '@/app/actions/posts'
+import { EditPostModal } from './EditPostModal'
 
 const PLATFORM_ICONS: Record<string, React.ReactNode> = {
   instagram: <Instagram className="w-3 h-3" />,
@@ -33,12 +34,14 @@ const STATUS_FLOW = ['idea', 'draft', 'approved', 'published'] as const
 
 interface PostCardProps {
   post: PostRow
+  users: Pick<UserRow, 'id' | 'name'>[]
   canEdit: boolean
 }
 
-export function PostCard({ post, canEdit }: PostCardProps) {
+export function PostCard({ post, users, canEdit }: PostCardProps) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   const currentIndex = STATUS_FLOW.indexOf(post.status as typeof STATUS_FLOW[number])
   const nextStatus = currentIndex < STATUS_FLOW.length - 1 ? STATUS_FLOW[currentIndex + 1] : null
@@ -57,6 +60,7 @@ export function PostCard({ post, canEdit }: PostCardProps) {
   }
 
   return (
+    <>
     <div className="bg-card border border-border rounded-lg p-3 hover:ring-1 hover:ring-foreground/10 transition-shadow">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
@@ -106,6 +110,11 @@ export function PostCard({ post, canEdit }: PostCardProps) {
               {loading ? '…' : `→ ${STATUS_LABELS[nextStatus]}`}
             </Button>
           )}
+          {canEdit && (
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+              <Pencil className="h-4 w-4 mr-1" /> Editar
+            </Button>
+          )}
           {post.creative_url && (
             <a
               href={post.creative_url}
@@ -140,5 +149,9 @@ export function PostCard({ post, canEdit }: PostCardProps) {
         </div>
       )}
     </div>
+    {editing && (
+      <EditPostModal post={post} users={users} open={editing} onOpenChange={setEditing} />
+    )}
+    </>
   )
 }

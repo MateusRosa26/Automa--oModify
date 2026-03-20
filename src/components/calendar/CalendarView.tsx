@@ -191,7 +191,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
 
                 <div className="space-y-1">
                   {dayPosts.slice(0, 3).map(post => (
-                    <PostCard key={post.id} post={post} canEdit={canEdit} />
+                    <PostCard key={post.id} post={post} users={users} canEdit={canEdit} />
                   ))}
                   {dayPosts.length > 3 && (
                     <p className="text-xs text-muted-foreground pl-1">+{dayPosts.length - 3} mais</p>

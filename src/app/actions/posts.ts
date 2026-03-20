@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
-import type { PostStatus } from '@/types/database'
+import type { PostStatus, SyncSource } from '@/types/database'
 
 export async function createPost(formData: {
   title: string
@@ -70,6 +70,39 @@ export async function saveInstagramLink(postId: string, instagramUrl: string) {
   const shortcode = match?.[2] ?? instagramUrl
   await supabase.from('posts').update({ instagram_post_id: shortcode }).eq('id', postId)
   revalidatePath('/dashboard/content')
+}
+
+export async function updatePost(
+  postId: string,
+  data: {
+    title?: string
+    platforms?: string[]
+    status?: PostStatus
+    scheduled_at?: string | null
+    assigned_to?: string | null
+    creative_url?: string | null
+  }
+) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const { error } = await supabase.from('posts').update({
+    ...data,
+    sync_source: 'dashboard' as SyncSource,
+  }).eq('id', postId)
+
+  if (error) throw new Error(error.message)
+
+  await supabase.from('audit_log').insert({
+    user_id: user.id,
+    action: 'updated post',
+    entity_type: 'posts',
+    entity_id: postId,
+  })
+
+  revalidatePath('/dashboard/calendar')
+  revalidatePath('/dashboard')
 }
 
 export async function deletePost(postId: string) {
