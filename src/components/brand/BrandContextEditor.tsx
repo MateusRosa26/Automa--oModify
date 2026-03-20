@@ -3,6 +3,10 @@
 import { useState } from 'react'
 import { Save, Check } from 'lucide-react'
 import { updateBrandContext } from '@/app/actions/brand-context'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'sonner'
 
 interface BrandField {
   key: string
@@ -45,6 +49,7 @@ export function BrandContextEditor({ initialData, canEdit }: BrandContextEditorP
     try {
       await updateBrandContext(data)
       setSaved(true)
+      toast.success('Marca atualizada')
       setTimeout(() => setSaved(false), 3000)
     } finally {
       setSaving(false)
@@ -55,45 +60,43 @@ export function BrandContextEditor({ initialData, canEdit }: BrandContextEditorP
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Contexto da Marca</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-2xl font-bold text-foreground">Contexto da Marca</h1>
+          <p className="text-muted-foreground text-sm mt-1">
             Estas informações alimentam todos os agentes de IA na geração de conteúdo
           </p>
         </div>
         {canEdit && (
-          <button
+          <Button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 bg-[#C97B4B] hover:bg-[#B56A3A] text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50 transition-colors"
           >
             {saved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
             {saving ? 'Salvando...' : saved ? 'Salvo!' : 'Salvar'}
-          </button>
+          </Button>
         )}
       </div>
 
       <div className="space-y-5">
         {FIELDS.map(field => (
-          <div key={field.key} className="bg-white rounded-xl border border-gray-100 p-4">
-            <label className="block text-sm font-semibold text-gray-800 mb-1">
+          <div key={field.key} className="bg-card rounded-xl border border-border p-4">
+            <label className="block text-sm font-semibold text-foreground mb-1">
               {field.label}
             </label>
-            <p className="text-xs text-gray-400 mb-2">{field.description}</p>
+            <p className="text-xs text-muted-foreground mb-2">{field.description}</p>
             {field.rows === 1 ? (
-              <input
+              <Input
                 type="text"
                 value={data[field.key] ?? ''}
                 onChange={e => handleChange(field.key, e.target.value)}
                 disabled={!canEdit}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#C97B4B]/30 focus:border-[#C97B4B] disabled:bg-gray-50"
               />
             ) : (
-              <textarea
+              <Textarea
                 value={data[field.key] ?? ''}
                 onChange={e => handleChange(field.key, e.target.value)}
                 disabled={!canEdit}
                 rows={field.rows}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#C97B4B]/30 focus:border-[#C97B4B] disabled:bg-gray-50 resize-y"
+                className="resize-y"
               />
             )}
           </div>

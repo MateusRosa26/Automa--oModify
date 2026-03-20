@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Plus, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { toggleReference, deleteReference } from '@/app/actions/inspiration-references'
 import { CreateReferenceModal } from './CreateReferenceModal'
+import { Button } from '@/components/ui/button'
+import { toast } from 'sonner'
 import type { InspirationReferenceRow } from '@/types/database'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -13,9 +15,9 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 const TYPE_COLORS: Record<string, string> = {
-  visual: 'bg-purple-100 text-purple-700',
-  copy: 'bg-blue-100 text-blue-700',
-  concept: 'bg-amber-100 text-amber-700',
+  visual: 'bg-purple-500/20 text-purple-400',
+  copy: 'bg-blue-500/20 text-blue-400',
+  concept: 'bg-amber-500/20 text-amber-400',
 }
 
 interface ReferencesClientProps {
@@ -36,6 +38,7 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
   async function handleToggle(id: string, active: boolean) {
     setToggling(id)
     await toggleReference(id, !active)
+    toast.success(active ? 'Referência desativada' : 'Referência ativada')
     setToggling(null)
   }
 
@@ -43,6 +46,7 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
     if (!confirm('Tem certeza que deseja excluir esta referência?')) return
     setDeleting(id)
     await deleteReference(id)
+    toast.success('Referência excluída')
     setDeleting(null)
   }
 
@@ -50,17 +54,16 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Referências</h1>
-          <p className="text-sm text-gray-500 mt-1">Banco de inspirações visuais, de copy e conceituais para os agentes de IA</p>
+          <h1 className="text-2xl font-bold text-foreground">Referências</h1>
+          <p className="text-sm text-muted-foreground mt-1">Banco de inspirações visuais, de copy e conceituais para os agentes de IA</p>
         </div>
         {canEdit && (
-          <button
+          <Button
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium"
           >
             <Plus className="w-4 h-4" />
             Adicionar referência
-          </button>
+          </Button>
         )}
       </div>
 
@@ -72,8 +75,8 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
             onClick={() => setFilterType(type)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               filterType === type
-                ? 'bg-gray-900 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-foreground text-background'
+                : 'bg-secondary text-muted-foreground hover:bg-muted'
             }`}
           >
             {type === 'all' ? 'Todas' : TYPE_LABELS[type]}
@@ -83,7 +86,7 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
 
       {/* Grid */}
       {filtered.length === 0 ? (
-        <div className="text-center py-12 text-gray-400">
+        <div className="text-center py-12 text-muted-foreground">
           <p className="text-lg">Nenhuma referência ainda</p>
           <p className="text-sm mt-1">Adicione inspirações para melhorar o conteúdo gerado pelos agentes</p>
         </div>
@@ -92,7 +95,7 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
           {filtered.map(ref => (
             <div
               key={ref.id}
-              className={`border rounded-lg p-4 ${ref.active ? 'bg-white' : 'bg-gray-50 opacity-60'}`}
+              className={`border border-border rounded-lg p-4 ${ref.active ? 'bg-card' : 'bg-secondary opacity-60'}`}
             >
               {/* Type badge */}
               <div className="flex items-center justify-between mb-3">
@@ -100,7 +103,7 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
                   {TYPE_LABELS[ref.type]}
                 </span>
                 {ref.pillar && (
-                  <span className="text-xs text-gray-400">{ref.pillar}</span>
+                  <span className="text-xs text-muted-foreground">{ref.pillar}</span>
                 )}
               </div>
 
@@ -110,20 +113,20 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
                   href={ref.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-blue-500 hover:underline block mb-2 truncate"
+                  className="text-xs text-primary hover:underline block mb-2 truncate"
                 >
                   {ref.url}
                 </a>
               )}
 
               {/* Description */}
-              <p className="text-sm text-gray-700 mb-3">{ref.description}</p>
+              <p className="text-sm text-foreground mb-3">{ref.description}</p>
 
               {/* Tags */}
               {ref.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-3">
                   {ref.tags.map(tag => (
-                    <span key={tag} className="px-2 py-0.5 bg-gray-100 text-gray-500 rounded text-xs">
+                    <span key={tag} className="px-2 py-0.5 bg-secondary text-muted-foreground rounded text-xs">
                       {tag}
                     </span>
                   ))}
@@ -132,11 +135,11 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
 
               {/* Actions */}
               {canEdit && (
-                <div className="flex gap-2 pt-2 border-t">
+                <div className="flex gap-2 pt-2 border-t border-border">
                   <button
                     onClick={() => handleToggle(ref.id, ref.active)}
                     disabled={toggling === ref.id}
-                    className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                   >
                     {ref.active ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                     {ref.active ? 'Desativar' : 'Ativar'}
@@ -144,7 +147,7 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
                   <button
                     onClick={() => handleDelete(ref.id)}
                     disabled={deleting === ref.id}
-                    className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700"
+                    className="flex items-center gap-1 text-xs text-red-400 hover:text-red-300"
                   >
                     <Trash2 className="w-3 h-3" />
                     Excluir

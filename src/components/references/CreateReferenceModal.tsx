@@ -1,8 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { X } from 'lucide-react'
 import { createReference } from '@/app/actions/inspiration-references'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'sonner'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog'
 
 const TAG_OPTIONS = [
   'editorial', 'organic', 'collage', 'hook', 'carousel',
@@ -41,6 +51,7 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
         tags,
         pillar: pillar || undefined,
       })
+      toast.success('Referência criada')
       onClose()
     } finally {
       setSaving(false)
@@ -48,19 +59,16 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-lg font-semibold">Nova Referência</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Nova Referência</DialogTitle>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Tipo</label>
             <div className="flex gap-2">
               {(['visual', 'copy', 'concept'] as const).map(t => (
                 <button
@@ -68,7 +76,7 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
                   type="button"
                   onClick={() => setType(t)}
                   className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
-                    type === t ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    type === t ? 'bg-foreground text-background' : 'bg-secondary text-muted-foreground hover:bg-muted'
                   }`}
                 >
                   {t === 'visual' ? 'Visual' : t === 'copy' ? 'Copy' : 'Conceito'}
@@ -79,32 +87,30 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
 
           {/* URL */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">URL (opcional)</label>
-            <input
+            <label className="block text-sm font-medium text-foreground mb-1">URL (opcional)</label>
+            <Input
               type="url"
               value={url}
               onChange={e => setUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full border rounded-lg px-3 py-2 text-sm"
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
-            <textarea
+            <label className="block text-sm font-medium text-foreground mb-1">Descrição</label>
+            <Textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="O que você gostou nesta referência? Descreva o estilo, tom, composição..."
               rows={3}
-              className="w-full border rounded-lg px-3 py-2 text-sm"
               required
             />
           </div>
 
           {/* Tags */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Tags</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Tags</label>
             <div className="flex flex-wrap gap-2">
               {TAG_OPTIONS.map(tag => (
                 <button
@@ -113,8 +119,8 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
                   onClick={() => toggleTag(tag)}
                   className={`px-2 py-1 rounded text-xs font-medium ${
                     tags.includes(tag)
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                      ? 'bg-primary/20 text-primary'
+                      : 'bg-secondary text-muted-foreground hover:bg-muted'
                   }`}
                 >
                   {tag}
@@ -125,11 +131,11 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
 
           {/* Pillar */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Pilar (opcional)</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Pilar (opcional)</label>
             <select
               value={pillar}
               onChange={e => setPillar(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <option value="">Nenhum</option>
               {PILLAR_OPTIONS.map(p => (
@@ -139,24 +145,23 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
           </div>
 
           {/* Submit */}
-          <div className="flex justify-end gap-2 pt-2">
-            <button
+          <DialogFooter>
+            <Button
               type="button"
+              variant="ghost"
               onClick={onClose}
-              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={saving || !description.trim()}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
             >
               {saving ? 'Salvando...' : 'Salvar'}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
