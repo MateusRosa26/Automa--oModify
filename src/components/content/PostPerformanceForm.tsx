@@ -70,6 +70,8 @@ export function PostPerformanceForm({ ideaId, initialData }: PostPerformanceForm
       setSaved(true)
       toast.success('Métricas salvas com sucesso')
       setTimeout(() => setSaved(false), 3000)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao salvar métricas.')
     } finally {
       setSaving(false)
     }
