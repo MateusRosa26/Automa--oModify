@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { IdeaCard } from '@/components/ideas/IdeaCard'
 import { CreateIdeaModal } from '@/components/ideas/CreateIdeaModal'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import type { IdeaRow, IdeaCommentRow, UserRow, IdeaStatus } from '@/types/database'
 
 interface IdeasClientProps {
@@ -18,10 +19,15 @@ export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: I
   const [showCreate, setShowCreate] = useState(false)
   const [filterStatus, setFilterStatus] = useState<IdeaStatus | 'todos'>('todos')
   const [filterOrigin, setFilterOrigin] = useState<string>('todos')
+  const [search, setSearch] = useState('')
 
   const filtered = ideas.filter(idea => {
     if (filterStatus !== 'todos' && idea.status !== filterStatus) return false
     if (filterOrigin !== 'todos' && idea.origin !== filterOrigin) return false
+    if (search) {
+      const q = search.toLowerCase()
+      if (!idea.title.toLowerCase().includes(q) && !(idea.description ?? '').toLowerCase().includes(q)) return false
+    }
     return true
   })
 
@@ -41,6 +47,16 @@ export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: I
       </div>
 
       <div className="flex items-center gap-3 mb-5 flex-wrap">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Buscar ideias…"
+            className="pl-9"
+          />
+        </div>
+
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value as IdeaStatus | 'todos')}
