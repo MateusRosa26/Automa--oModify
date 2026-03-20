@@ -5,6 +5,7 @@ import { ChevronDown, Check, X, ArrowUpRight, Star, AlertTriangle } from 'lucide
 import { ImageVariationGrid } from '@/components/content/ImageVariationGrid'
 import { FeedbackModal } from '@/components/content/FeedbackModal'
 import { PostPerformanceForm } from '@/components/content/PostPerformanceForm'
+import { InstagramLinkInput } from '@/components/content/InstagramLinkInput'
 import { promoteGeneratedIdeaToPost, updateIdeaApproval } from '@/app/actions/generated-ideas'
 import type { GeneratedIdeaRow, ImageVariationRow } from '@/types/database'
 
@@ -110,9 +111,14 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
         )}
 
         {idea.approval_status === 'approved' && idea.promoted_post_id && (
-          <div className="flex items-center gap-1.5 mt-3 text-xs text-green-700">
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            Promovido para calendário
+          <div className="mt-3">
+            <div className="flex items-center gap-1.5 text-xs text-green-700">
+              <ArrowUpRight className="w-3.5 h-3.5" />
+              Promovido para calendário
+            </div>
+            {canEdit && idea.channel !== 'tiktok' && (
+              <InstagramLinkInput postId={idea.promoted_post_id} />
+            )}
           </div>
         )}
 

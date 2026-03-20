@@ -63,6 +63,15 @@ export async function updatePostStatus(postId: string, status: PostStatus) {
   revalidatePath('/dashboard/calendar')
 }
 
+export async function saveInstagramLink(postId: string, instagramUrl: string) {
+  const supabase = await createClient()
+  // Extract shortcode from URL: instagram.com/p/ABC123/ or instagram.com/reel/ABC123/
+  const match = instagramUrl.match(/\/(p|reel)\/([A-Za-z0-9_-]+)/)
+  const shortcode = match?.[2] ?? instagramUrl
+  await supabase.from('posts').update({ instagram_post_id: shortcode }).eq('id', postId)
+  revalidatePath('/dashboard/content')
+}
+
 export async function deletePost(postId: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
