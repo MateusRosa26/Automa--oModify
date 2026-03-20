@@ -34,7 +34,7 @@ async function loadCycleContent(supabase: Awaited<ReturnType<typeof createClient
     }
   }
 
-  // Ensure rejection_reasons is always an array (DB may return null)
+  // Ensure arrays are never null (DB may return null for text[] columns)
   const safeIdeas = ideas.map(idea => ({
     ...idea,
     rejection_reasons: idea.rejection_reasons ?? [],
@@ -45,34 +45,50 @@ async function loadCycleContent(supabase: Awaited<ReturnType<typeof createClient
 }
 
 export default async function ContentPage() {
-  const supabase = await createClient()
+  try {
+    const supabase = await createClient()
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/auth/login')
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) redirect('/auth/login')
 
-  const [profileResult, cyclesResult, goalsResult] = await Promise.all([
-    supabase.from('users').select('*').eq('id', user.id).single(),
-    supabase.from('content_cycles').select('*').order('created_at', { ascending: false }).limit(5),
-    supabase.from('monthly_goals').select('id, month').order('month', { ascending: false }).limit(12),
-  ])
+    const [profileResult, cyclesResult, goalsResult] = await Promise.all([
+      supabase.from('users').select('*').eq('id', user.id).single(),
+      supabase.from('content_cycles').select('*').order('created_at', { ascending: false }).limit(5),
+      supabase.from('monthly_goals').select('id, month').order('month', { ascending: false }).limit(12),
+    ])
 
-  const profileData = profileResult.data
-  const cyclesData = cyclesResult.data
-  const goalsData = goalsResult.data
+    const profileData = profileResult.data
+    const cyclesData = cyclesResult.data
+    const goalsData = goalsResult.data
 
-  const profile = profileData as UserRow | null
-  const canEdit = profile ? ['admin', 'operator'].includes(profile.role) : false
-  const cycles = (cyclesData as ContentCycleRow[]) ?? []
+    const profile = profileData as UserRow | null
+    const canEdit = profile ? ['admin', 'operator'].includes(profile.role) : false
+    const cycles = (cyclesData as ContentCycleRow[]) ?? []
 
-  const { ideas, imagesByIdea } = await loadCycleContent(supabase, cycles)
+    const { ideas, imagesByIdea } = await loadCycleContent(supabase, cycles)
 
-  return (
-    <ContentReviewClient
-      cycles={cycles}
-      ideas={ideas}
-      imagesByIdea={imagesByIdea}
-      canEdit={canEdit}
-      goals={(goalsData ?? []).map((g: { id: string; month: string }) => ({ id: g.id, month: g.month }))}
-    />
-  )
+    return (
+      <ContentReviewClient
+        cycles={cycles}
+        ideas={ideas}
+        imagesByIdea={imagesByIdea}
+        canEdit={canEdit}
+        goals={(goalsData ?? []).map((g: { id: string; month: string }) => ({ id: g.id, month: g.month }))}
+      />
+    )
+  } catch (err) {
+    // Log the REAL error on Vercel server logs
+    console.error('[ContentPage] RENDER ERROR:', err)
+    return (
+      <div className="p-8">
+        <h1 className="text-xl font-bold text-red-500">Erro ao carregar conteúdo</h1>
+        <p className="text-sm text-muted-foreground mt-2">
+          {err instanceof Error ? err.message : 'Erro desconhecido'}
+        </p>
+        <pre className="mt-4 text-xs bg-card p-4 rounded-lg overflow-auto border border-border">
+          {err instanceof Error ? err.stack : JSON.stringify(err)}
+        </pre>
+      </div>
+    )
+  }
 }
