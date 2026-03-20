@@ -448,15 +448,65 @@ Estratégia visual: {visual_direction do Agent 2}
 
 ## 11. Schema de migrações
 
+```sql
+-- 007_mcis_v1_memory_engine.sql
+
+-- Posts: Instagram ID for metric fetching
+ALTER TABLE public.posts ADD COLUMN instagram_post_id text;
+CREATE INDEX idx_posts_instagram_post_id ON public.posts (instagram_post_id) WHERE instagram_post_id IS NOT NULL;
+
+-- Generated Ideas: snapshot for edit tracking + channel
+ALTER TABLE public.generated_ideas ADD COLUMN original_snapshot jsonb;
+ALTER TABLE public.generated_ideas ADD COLUMN channel text NOT NULL DEFAULT 'instagram';
+
+-- Content format: add reel for TikTok
+-- (format column is text, not enum — no migration needed, just allow 'reel' value)
+
+-- Edit Diffs: classified operator edits
+CREATE TABLE public.edit_diffs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  idea_id uuid REFERENCES public.generated_ideas(id) ON DELETE CASCADE,
+  cycle_id uuid REFERENCES public.content_cycles(id),
+  field text NOT NULL,
+  original_value text,
+  edited_value text,
+  diff_category text NOT NULL,
+  diff_detail text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_edit_diffs_idea_id ON public.edit_diffs (idea_id);
+CREATE INDEX idx_edit_diffs_cycle_id ON public.edit_diffs (cycle_id);
+
+ALTER TABLE public.edit_diffs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "authenticated read" ON public.edit_diffs FOR SELECT TO authenticated USING (true);
+CREATE POLICY "authenticated write" ON public.edit_diffs FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+-- Inspiration References (avoiding reserved word "references")
+CREATE TABLE public.inspiration_references (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  type text NOT NULL,
+  url text,
+  description text NOT NULL,
+  tags text[] DEFAULT '{}',
+  pillar text,
+  active boolean DEFAULT true,
+  created_by uuid REFERENCES auth.users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_inspiration_refs_type_active ON public.inspiration_references (type, active);
+
+ALTER TABLE public.inspiration_references ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "authenticated read" ON public.inspiration_references FOR SELECT TO authenticated USING (true);
+CREATE POLICY "authenticated write" ON public.inspiration_references FOR ALL TO authenticated USING (true) WITH CHECK (true);
 ```
-007_mcis_v1_memory_engine.sql
-  - ALTER posts ADD instagram_post_id text
-  - ALTER generated_ideas ADD original_snapshot jsonb
-  - ALTER generated_ideas ADD channel text DEFAULT 'instagram'
-  - CREATE TABLE edit_diffs (id, idea_id, field, original_value, edited_value, diff_category, diff_detail, created_at)
-  - CREATE TABLE references (id, type, url, description, tags[], pillar, active, created_by, created_at)
-  - RLS policies para edit_diffs e references
-```
+
+### Correções da review
+
+- **Tabela renomeada** de `references` para `inspiration_references` (evita palavra reservada do PostgreSQL)
+- **ON DELETE CASCADE** em `edit_diffs.idea_id`
+- **`cycle_id` denormalizado** em `edit_diffs` para facilitar agregações
+- **Indexes** adicionados em `posts.instagram_post_id`, `edit_diffs.idea_id/cycle_id`, `inspiration_references.type+active`
+- **RLS policies** explícitas para as duas novas tabelas (padrão `authenticated read/write`)
 
 ---
 
@@ -474,10 +524,74 @@ Estratégia visual: {visual_direction do Agent 2}
 
 ---
 
-## 13. O que NÃO entra na v1
+## 13. Detalhes técnicos da review
+
+### Instagram post ID: lookup do shortcode
+
+A URL do Instagram (`instagram.com/p/ABC123/`) contém um **shortcode**, não o `ig_media_id` da Graph API. O Workflow 8 precisa fazer um lookup:
+
+```
+GET /{ig-user-id}/media?fields=id,shortcode,timestamp
+→ Encontrar o post com shortcode matching → usar o `id` retornado
+```
+
+Alternativa: ao salvar o link, já resolver o shortcode para `ig_media_id` via API e salvar o ID real.
+
+### Edit Diffs: mecanismo de trigger
+
+1. **Quando salvar o snapshot:** No nó Parse Agent 3 do Workflow 6, ao salvar em `generated_ideas`, popular `original_snapshot` com `{title, copy, hashtags, cta, slide_structure}`
+2. **Quando calcular o diff:** Na server action `promoteGeneratedIdeaToPost`, comparar estado atual vs `original_snapshot`
+3. **Onde classificar:** Na mesma server action, chamada ao Haiku com structured output (tool_use com enum fixo de `diff_category`)
+4. **Categorias fixas (enum):** `tone_shift`, `length_change`, `hook_change`, `cta_change`, `hashtag_change`, `structure_change`, `minor_edit`
+
+### Instagram token refresh
+
+- Token de longa duração (60 dias) armazenado nas credentials do n8n
+- Workflow 8 verifica validade na primeira chamada — se 401, envia email de alerta ao admin
+- Refresh manual: operador gera novo token no Facebook Developer Portal e atualiza no n8n
+- Para v1.1: implementar refresh automático via `GET /oauth/access_token?grant_type=fb_exchange_token`
+
+### Workflow 8: estratégia de fetch
+
+- Posts publicados há 48h-7d: fetch diário (métricas ainda mudam)
+- Posts publicados há 7d+: fetch final e marca como `metrics_finalized: true`
+- Posts já finalizados: não busca mais
+
+### Cold start (Style Profile vazio)
+
+Quando não há dados suficientes:
+- Performance: agents recebem `"performance": null` — usam apenas brand context
+- Edit diffs: `"operator_preferences": null` — geram sem ajuste de estilo
+- References: `"references": {"visual": [], "copy": [], "concept": []}` — sem exemplos concretos
+- Comportamento idêntico ao MVP atual — fallback natural
+
+### Style Profile: cálculo
+
+O Style Profile é **calculado em código** (SQL + JavaScript no Agent Context Builder node):
+- Agregações numéricas: SQL (avg engagement by pillar, count diffs by category)
+- Resumos textuais: templates fixos em JS (`best_pillar: "${pillar} (avg ${avg}%)"`)
+- Sem chamada LLM adicional — custo zero
+
+### Server actions novas necessárias
+
+```
+src/app/actions/inspiration-references.ts
+  - createReference(data)
+  - updateReference(id, data)
+  - toggleReference(id, active)
+  - getReferences(filters?)
+
+src/app/actions/generated-ideas.ts (alterações)
+  - promoteGeneratedIdeaToPost → adicionar diff calculation + Haiku classification
+```
+
+---
+
+## 14. O que NÃO entra na v1
 
 - Auto-post via Instagram API (requer app approval pelo Meta)
 - LinkedIn (v1.1)
+- TikTok metrics auto-fetch (v1.1 — foco primeiro em Instagram learning loop)
 - Meta-agent que reescreve prompts automaticamente (v2)
 - RAG com posts históricos em vector store (v2)
 - Agent 4C visual reviewer com loop de auto-correção (v2)
