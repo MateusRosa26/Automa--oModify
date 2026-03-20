@@ -108,3 +108,36 @@ export async function promoteIdeaToPost(ideaId: string) {
   revalidatePath('/dashboard/ideas')
   revalidatePath('/dashboard/calendar')
 }
+
+export async function deleteIdea(ideaId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const { error } = await supabase.from('ideas').delete().eq('id', ideaId)
+  if (error) throw new Error(error.message)
+
+  await supabase.from('audit_log').insert({
+    user_id: user.id,
+    action: 'deleted idea',
+    entity_type: 'ideas',
+    entity_id: ideaId,
+  })
+
+  revalidatePath('/dashboard/ideas')
+}
+
+export async function deleteComment(commentId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  // Only allow deleting own comments
+  const { data: comment } = await supabase.from('idea_comments').select('user_id').eq('id', commentId).single()
+  if (!comment || comment.user_id !== user.id) throw new Error('Só é possível excluir seus próprios comentários.')
+
+  const { error } = await supabase.from('idea_comments').delete().eq('id', commentId)
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/dashboard/ideas')
+}

@@ -29,7 +29,7 @@ function ChannelGroup({ channel, ideas, imagesByIdea, canEdit }: { channel: stri
 
       {fallbacks.length > 0 && (
         <details className="mt-2">
-          <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">
+          <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
             +{fallbacks.length} alternativa{fallbacks.length > 1 ? 's' : ''}
           </summary>
           <div className="mt-2 space-y-2">
@@ -58,7 +58,7 @@ export function ContentDayGroup({ date, ideas, imagesByIdea, canEdit }: ContentD
 
   return (
     <div>
-      <h2 className="text-sm font-semibold text-gray-700 mb-3 capitalize">{dateLabel}</h2>
+      <h2 className="text-sm font-semibold text-foreground mb-3 capitalize">{dateLabel}</h2>
 
       {hasMultipleChannels ? (
         <div className="space-y-4">

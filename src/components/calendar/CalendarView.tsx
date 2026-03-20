@@ -9,6 +9,7 @@ import {
 import { ptBR } from 'date-fns/locale'
 import { PostCard } from './PostCard'
 import { CreatePostModal } from './CreatePostModal'
+import { Button } from '@/components/ui/button'
 import type { PostRow, UserRow, PostStatus } from '@/types/database'
 
 const PLATFORMS = ['instagram', 'facebook', 'twitter', 'youtube', 'tiktok', 'linkedin']
@@ -67,47 +68,54 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Período anterior"
             onClick={() => setCurrentDate(d => view === 'month' ? subMonths(d, 1) : new Date(d.getTime() - 7 * 86400000))}
-            className="p-2 rounded-lg hover:bg-gray-100"
           >
             <ChevronLeft className="w-4 h-4" />
-          </button>
-          <h2 className="text-lg font-semibold text-gray-900 capitalize">
+          </Button>
+          <h2 className="text-lg font-semibold text-foreground capitalize">
             {format(currentDate, view === 'month' ? 'MMMM yyyy' : "'Semana de' d MMM yyyy", { locale: ptBR })}
           </h2>
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Próximo período"
             onClick={() => setCurrentDate(d => view === 'month' ? addMonths(d, 1) : new Date(d.getTime() + 7 * 86400000))}
-            className="p-2 rounded-lg hover:bg-gray-100"
           >
             <ChevronRight className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-gray-200 overflow-hidden">
-            <button
+          <div className="flex rounded-lg border border-border overflow-hidden">
+            <Button
+              variant={view === 'month' ? 'default' : 'ghost'}
+              size="sm"
               onClick={() => setView('month')}
-              className={`px-3 py-1.5 text-sm ${view === 'month' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+              className="rounded-none"
             >
               Mês
-            </button>
-            <button
+            </Button>
+            <Button
+              variant={view === 'week' ? 'default' : 'ghost'}
+              size="sm"
               onClick={() => setView('week')}
-              className={`px-3 py-1.5 text-sm ${view === 'week' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+              className="rounded-none"
             >
               Semana
-            </button>
+            </Button>
           </div>
 
           {canEdit && (
-            <button
+            <Button
               onClick={() => { setSelectedDate(undefined); setShowCreateModal(true) }}
-              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3 py-1.5 rounded-lg"
             >
               <Plus className="w-4 h-4" />
               Novo post
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -117,7 +125,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value as PostStatus | 'todos')}
-          className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="todos">Todos os status</option>
           <option value="idea">Ideia</option>
@@ -129,7 +137,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
         <select
           value={filterPlatform}
           onChange={e => setFilterPlatform(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="todos">Todas as plataformas</option>
           {PLATFORMS.map(p => (
@@ -140,7 +148,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
         <select
           value={filterAssignee}
           onChange={e => setFilterAssignee(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="todos">Todos os responsáveis</option>
           {users.map(u => (
@@ -150,10 +158,10 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
       </div>
 
       {/* Calendar grid */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-gray-200">
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="grid grid-cols-7 border-b border-border">
           {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => (
-            <div key={d} className="py-2 text-center text-xs font-medium text-gray-500">
+            <div key={d} className="py-2 text-center text-xs font-medium text-muted-foreground">
               {d}
             </div>
           ))}
@@ -169,24 +177,24 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
               <div
                 key={i}
                 onClick={() => handleDayClick(day)}
-                className={`min-h-24 p-2 border-b border-r border-gray-100 ${
-                  !isCurrentMonth ? 'bg-gray-50' : ''
-                } ${canEdit ? 'cursor-pointer hover:bg-blue-50/30' : ''}`}
+                className={`min-h-24 p-2 border-b border-r border-border ${
+                  !isCurrentMonth ? 'bg-secondary/50' : ''
+                } ${canEdit ? 'cursor-pointer hover:bg-secondary/30' : ''}`}
               >
                 <div className={`text-xs font-medium mb-1 w-6 h-6 flex items-center justify-center rounded-full ${
                   isToday
-                    ? 'bg-blue-600 text-white'
-                    : isCurrentMonth ? 'text-gray-700' : 'text-gray-400'
+                    ? 'bg-primary text-primary-foreground'
+                    : isCurrentMonth ? 'text-foreground' : 'text-muted-foreground'
                 }`}>
                   {format(day, 'd')}
                 </div>
 
                 <div className="space-y-1">
                   {dayPosts.slice(0, 3).map(post => (
-                    <PostCard key={post.id} post={post} canEdit={canEdit} />
+                    <PostCard key={post.id} post={post} users={users} canEdit={canEdit} />
                   ))}
                   {dayPosts.length > 3 && (
-                    <p className="text-xs text-gray-400 pl-1">+{dayPosts.length - 3} mais</p>
+                    <p className="text-xs text-muted-foreground pl-1">+{dayPosts.length - 3} mais</p>
                   )}
                 </div>
               </div>

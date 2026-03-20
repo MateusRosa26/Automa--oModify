@@ -2,8 +2,12 @@
 
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { GoalCard } from '@/components/goals/GoalCard'
 import { upsertMonthlyGoal } from '@/app/actions/goals'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import type { MonthlyGoalRow } from '@/types/database'
 
 interface GoalsClientProps {
@@ -31,6 +35,10 @@ export function GoalsClient({ goals, canEdit }: GoalsClientProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!form.followers_target && !form.reach_target && !form.engagement_rate_target && !form.post_frequency) {
+      toast.error('Defina pelo menos uma meta.')
+      return
+    }
     setSaving(true)
     try {
       await upsertMonthlyGoal({
@@ -44,7 +52,10 @@ export function GoalsClient({ goals, canEdit }: GoalsClientProps) {
           ? form.content_priorities.split(',').map(s => s.trim()).filter(Boolean)
           : [],
       })
+      toast.success('Metas salvas')
       setShowForm(false)
+    } catch (err) {
+      toast.error('Erro ao salvar metas: ' + (err instanceof Error ? err.message : 'Erro desconhecido'))
     } finally {
       setSaving(false)
     }
@@ -54,115 +65,97 @@ export function GoalsClient({ goals, canEdit }: GoalsClientProps) {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Metas Mensais</h1>
-          <p className="text-gray-500 text-sm mt-1">OKRs definidos pelo sistema de agentes ou pela equipe</p>
+          <h1 className="text-2xl font-bold text-foreground">Metas Mensais</h1>
+          <p className="text-muted-foreground text-sm mt-1">OKRs definidos pelo sistema de agentes ou pela equipe</p>
         </div>
         {canEdit && (
-          <button
-            onClick={() => setShowForm(s => !s)}
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3 py-2 rounded-lg"
-          >
+          <Button onClick={() => setShowForm(s => !s)}>
             <Plus className="w-4 h-4" />
             {currentGoal ? 'Editar mês atual' : 'Definir metas'}
-          </button>
+          </Button>
         )}
       </div>
 
       {showForm && canEdit && (
-        <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-xl p-5 mb-6 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-xl p-5 mb-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Mês</label>
-              <input
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Mês</label>
+              <Input
                 type="month"
                 value={form.month}
                 onChange={e => setForm(f => ({ ...f, month: e.target.value }))}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Meta de seguidores</label>
-              <input
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Meta de seguidores</label>
+              <Input
                 type="number"
                 value={form.followers_target}
                 onChange={e => setForm(f => ({ ...f, followers_target: e.target.value }))}
                 placeholder="ex: 15000"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Meta de alcance</label>
-              <input
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Meta de alcance</label>
+              <Input
                 type="number"
                 value={form.reach_target}
                 onChange={e => setForm(f => ({ ...f, reach_target: e.target.value }))}
                 placeholder="ex: 80000"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Taxa de engajamento (%)</label>
-              <input
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Taxa de engajamento (%)</label>
+              <Input
                 type="number"
                 step="0.1"
                 value={form.engagement_rate_target}
                 onChange={e => setForm(f => ({ ...f, engagement_rate_target: e.target.value }))}
                 placeholder="ex: 4.5"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Frequência de posts/mês</label>
-              <input
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Frequência de posts/mês</label>
+              <Input
                 type="number"
                 value={form.post_frequency}
                 onChange={e => setForm(f => ({ ...f, post_frequency: e.target.value }))}
                 placeholder="ex: 20"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1">Prioridades de conteúdo (separadas por vírgula)</label>
-              <input
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Prioridades de conteúdo (separadas por vírgula)</label>
+              <Input
                 type="text"
                 value={form.content_priorities}
                 onChange={e => setForm(f => ({ ...f, content_priorities: e.target.value }))}
                 placeholder="ex: Descoberta, Brasilidade, Lifestyle"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Contexto estratégico</label>
-            <textarea
+            <label className="block text-xs font-medium text-muted-foreground mb-1">Contexto estratégico</label>
+            <Textarea
               value={form.strategic_context}
               onChange={e => setForm(f => ({ ...f, strategic_context: e.target.value }))}
               placeholder="ex: Mês de lançamento coleção verão — priorizar beachwear"
               rows={3}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="text-sm text-gray-500 hover:text-gray-700 px-3 py-2"
-            >
+            <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>
               Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={saving}>
               {saving ? 'Salvando…' : 'Salvar metas'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
       {goals.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
+        <div className="text-center py-16 text-muted-foreground">
           <p className="text-base">Nenhuma meta definida ainda</p>
           <p className="text-sm mt-1">As metas são definidas automaticamente pelo Agente de Metas ou manualmente aqui.</p>
         </div>

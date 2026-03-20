@@ -43,9 +43,10 @@ export default async function ContentPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
 
-  const [{ data: profileData }, { data: cyclesData }] = await Promise.all([
+  const [{ data: profileData }, { data: cyclesData }, { data: goalsData }] = await Promise.all([
     supabase.from('users').select('*').eq('id', user.id).single(),
     supabase.from('content_cycles').select('*').order('created_at', { ascending: false }).limit(5),
+    supabase.from('monthly_goals').select('id, month').order('month', { ascending: false }).limit(12),
   ])
 
   const profile = profileData as UserRow | null
@@ -60,6 +61,7 @@ export default async function ContentPage() {
       ideas={ideas}
       imagesByIdea={imagesByIdea}
       canEdit={canEdit}
+      goals={(goalsData ?? []).map((g: { id: string; month: string }) => ({ id: g.id, month: g.month }))}
     />
   )
 }

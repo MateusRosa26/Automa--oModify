@@ -1,16 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, MessageSquare, ArrowUpRight, ExternalLink } from 'lucide-react'
+import { ChevronDown, MessageSquare, ArrowUpRight, ExternalLink, Trash2, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import type { IdeaRow, IdeaCommentRow, UserRow } from '@/types/database'
-import { updateIdeaStatus, addComment, promoteIdeaToPost } from '@/app/actions/ideas'
+import { updateIdeaStatus, addComment, promoteIdeaToPost, deleteIdea, deleteComment } from '@/app/actions/ideas'
 
 const STATUS_COLORS: Record<string, string> = {
-  idea: 'bg-purple-100 text-purple-700',
-  in_development: 'bg-yellow-100 text-yellow-700',
-  ready: 'bg-green-100 text-green-700',
+  idea: 'bg-stone-100 text-stone-600 dark:bg-stone-500/20 dark:text-stone-400',
+  in_development: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400',
+  ready: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400',
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -47,7 +50,14 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
   async function handleAdvanceStatus() {
     if (!nextStatus || !canEdit) return
     setAdvancingStatus(true)
-    try { await updateIdeaStatus(idea.id, nextStatus) } finally { setAdvancingStatus(false) }
+    try {
+      await updateIdeaStatus(idea.id, nextStatus)
+      toast.success(`Status atualizado para ${STATUS_LABELS[nextStatus]}`)
+    } catch (err) {
+      toast.error('Erro ao atualizar status: ' + (err instanceof Error ? err.message : 'Erro desconhecido'))
+    } finally {
+      setAdvancingStatus(false)
+    }
   }
 
   async function handleSubmitComment(e: React.FormEvent) {
@@ -57,8 +67,30 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
     try {
       await addComment(idea.id, newComment.trim())
       setNewComment('')
+      toast.success('Comentário adicionado')
+    } catch (err) {
+      toast.error('Erro ao comentar: ' + (err instanceof Error ? err.message : 'Erro desconhecido'))
     } finally {
       setSubmittingComment(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!confirm('Excluir esta ideia permanentemente?')) return
+    try {
+      await deleteIdea(idea.id)
+      toast.success('Ideia excluída.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao excluir.')
+    }
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    try {
+      await deleteComment(commentId)
+      toast.success('Comentário excluído.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao excluir comentário.')
     }
   }
 
@@ -66,77 +98,100 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
     if (!canEdit) return
     if (!confirm(`Promover "${idea.title}" para post no calendário?`)) return
     setPromoting(true)
-    try { await promoteIdeaToPost(idea.id) } finally { setPromoting(false) }
+    try {
+      await promoteIdeaToPost(idea.id)
+      toast.success('Ideia promovida a post')
+    } catch (err) {
+      toast.error('Erro ao promover: ' + (err instanceof Error ? err.message : 'Erro desconhecido'))
+    } finally {
+      setPromoting(false)
+    }
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl shadow-sm">
+    <div className="bg-card border border-border rounded-xl">
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-semibold text-gray-900">{idea.title}</h3>
+              <h3 className="text-sm font-semibold text-foreground">{idea.title}</h3>
               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[idea.status]}`}>
                 {STATUS_LABELS[idea.status]}
               </span>
-              <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
                 {ORIGIN_LABELS[idea.origin]}
               </span>
             </div>
             {idea.description && (
-              <p className="text-sm text-gray-600 mt-1.5 line-clamp-2">{idea.description}</p>
+              <p className="text-sm text-muted-foreground mt-1.5 line-clamp-2">{idea.description}</p>
             )}
           </div>
-          <button onClick={() => setExpanded(e => !e)} className="text-gray-400 hover:text-gray-600 flex-shrink-0">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={expanded ? 'Recolher detalhes' : 'Expandir detalhes'}
+            onClick={() => setExpanded(e => !e)}
+            className="flex-shrink-0"
+          >
             <ChevronDown className={`w-5 h-5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-          </button>
+          </Button>
         </div>
 
         <div className="flex items-center justify-between mt-3">
-          <div className="flex items-center gap-3 text-xs text-gray-400">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span>{format(new Date(idea.created_at), "d MMM yyyy", { locale: ptBR })}</span>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label={`Ver ${comments.length} comentário${comments.length !== 1 ? 's' : ''}`}
               onClick={() => setExpanded(e => !e)}
-              className="flex items-center gap-1 hover:text-gray-600"
+              className="text-xs text-muted-foreground gap-1 h-auto px-1 py-0"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               {comments.length}
-            </button>
+            </Button>
           </div>
 
           <div className="flex items-center gap-2">
             {canEdit && nextStatus && (
-              <button
+              <Button
+                size="xs"
+                variant="outline"
                 onClick={handleAdvanceStatus}
                 disabled={advancingStatus}
-                className="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg disabled:opacity-50"
               >
                 {advancingStatus ? '…' : `→ ${STATUS_LABELS[nextStatus]}`}
-              </button>
+              </Button>
             )}
             {canEdit && idea.status === 'ready' && (
-              <button
+              <Button
+                size="xs"
                 onClick={handlePromote}
                 disabled={promoting}
-                className="text-xs bg-green-600 hover:bg-green-700 text-white px-2.5 py-1 rounded-lg flex items-center gap-1 disabled:opacity-50"
+                className="bg-green-600 hover:bg-green-700 text-white"
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 {promoting ? '…' : 'Promover a post'}
-              </button>
+              </Button>
+            )}
+            {canEdit && (
+              <Button variant="ghost" size="sm" onClick={handleDelete} className="text-red-500 hover:text-red-600 hover:bg-red-500/10">
+                <Trash2 className="h-4 w-4 mr-1" /> Excluir
+              </Button>
             )}
           </div>
         </div>
       </div>
 
       {expanded && (
-        <div className="border-t border-gray-100 px-5 py-4 space-y-4">
+        <div className="border-t border-border px-5 py-4 space-y-4">
           {idea.description && (
-            <p className="text-sm text-gray-700 whitespace-pre-wrap">{idea.description}</p>
+            <p className="text-sm text-foreground whitespace-pre-wrap">{idea.description}</p>
           )}
 
           {idea.references && idea.references.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-gray-500 mb-2">Referências</p>
+              <p className="text-xs font-medium text-muted-foreground mb-2">Referências</p>
               <div className="space-y-1">
                 {idea.references.map((ref, i) => (
                   <a
@@ -144,7 +199,7 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
                     href={ref.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
+                    className="flex items-center gap-1.5 text-xs text-primary hover:underline"
                   >
                     <ExternalLink className="w-3 h-3" />
                     {ref.label ?? ref.url}
@@ -155,44 +210,53 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
           )}
 
           <div>
-            <p className="text-xs font-medium text-gray-500 mb-3">
+            <p className="text-xs font-medium text-muted-foreground mb-3">
               Comentários ({comments.length})
             </p>
             <div className="space-y-3 mb-3">
               {comments.map(c => (
                 <div key={c.id} className="flex gap-2.5">
-                  <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
-                    <span className="text-xs font-bold text-blue-600">
+                  <div className="w-6 h-6 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0">
+                    <span className="text-xs font-bold text-primary">
                       {c.user.name.charAt(0).toUpperCase()}
                     </span>
                   </div>
                   <div className="flex-1">
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-xs font-medium text-gray-700">{c.user.name}</span>
-                      <span className="text-xs text-gray-400">
+                      <span className="text-xs font-medium text-foreground">{c.user.name}</span>
+                      <span className="text-xs text-muted-foreground">
                         {format(new Date(c.created_at), "d MMM, HH:mm", { locale: ptBR })}
                       </span>
+                      {c.user_id === currentUserId && (
+                        <button
+                          onClick={() => handleDeleteComment(c.id)}
+                          className="ml-auto text-muted-foreground hover:text-red-500 transition-colors"
+                          aria-label="Excluir comentário"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
-                    <p className="text-sm text-gray-700 mt-0.5">{c.content}</p>
+                    <p className="text-sm text-foreground mt-0.5">{c.content}</p>
                   </div>
                 </div>
               ))}
             </div>
 
             <form onSubmit={handleSubmitComment} className="flex gap-2">
-              <input
+              <Input
                 value={newComment}
                 onChange={e => setNewComment(e.target.value)}
                 placeholder="Escreva um comentário…"
-                className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1"
               />
-              <button
+              <Button
                 type="submit"
+                size="sm"
                 disabled={submittingComment || !newComment.trim()}
-                className="bg-blue-600 hover:bg-blue-700 text-white text-sm px-3 py-1.5 rounded-lg disabled:opacity-50"
               >
                 {submittingComment ? '…' : 'Enviar'}
-              </button>
+              </Button>
             </form>
           </div>
         </div>

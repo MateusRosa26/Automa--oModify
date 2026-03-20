@@ -2,7 +2,11 @@
 
 import { useState } from 'react'
 import { BarChart2, Save, Check } from 'lucide-react'
+import { toast } from 'sonner'
 import { upsertPostPerformance } from '@/app/actions/post-performance'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 
 interface PostPerformanceFormProps {
   ideaId: string
@@ -64,7 +68,10 @@ export function PostPerformanceForm({ ideaId, initialData }: PostPerformanceForm
         notes: notes || undefined,
       })
       setSaved(true)
+      toast.success('Métricas salvas com sucesso')
       setTimeout(() => setSaved(false), 3000)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao salvar métricas.')
     } finally {
       setSaving(false)
     }
@@ -74,7 +81,7 @@ export function PostPerformanceForm({ ideaId, initialData }: PostPerformanceForm
     return (
       <button
         onClick={() => setExpanded(true)}
-        className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 px-2.5 py-1.5 rounded-lg transition-colors"
+        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-secondary hover:bg-muted px-2.5 py-1.5 rounded-lg transition-colors"
       >
         <BarChart2 className="w-3.5 h-3.5" />
         {initialData ? 'Ver métricas' : 'Adicionar métricas'}
@@ -83,66 +90,67 @@ export function PostPerformanceForm({ ideaId, initialData }: PostPerformanceForm
   }
 
   return (
-    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3">
+    <div className="bg-background border border-border rounded-lg p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+        <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
           <BarChart2 className="w-3.5 h-3.5" />
           Performance do Post
         </h4>
         <button
           onClick={() => setExpanded(false)}
-          className="text-xs text-gray-400 hover:text-gray-600"
+          className="text-xs text-muted-foreground hover:text-foreground"
         >
           Fechar
         </button>
       </div>
 
       <div>
-        <label className="block text-xs text-gray-500 mb-1">Data de publicação</label>
-        <input
+        <label className="block text-xs text-muted-foreground mb-1">Data de publicação</label>
+        <Input
           type="datetime-local"
           value={publishedAt}
           onChange={e => { setPublishedAt(e.target.value); setSaved(false); }}
-          className="w-full border border-gray-200 rounded px-2 py-1.5 text-xs"
+          className="text-xs h-7"
         />
       </div>
 
       <div className="grid grid-cols-3 gap-2">
         {FIELDS.map(f => (
           <div key={f.key}>
-            <label className="block text-xs text-gray-500 mb-0.5">
+            <label className="block text-xs text-muted-foreground mb-0.5">
               {f.icon} {f.label}
             </label>
-            <input
+            <Input
               type="number"
               min={0}
               value={data[f.key]}
               onChange={e => handleChange(f.key, e.target.value)}
-              className="w-full border border-gray-200 rounded px-2 py-1 text-xs"
+              className="text-xs h-7"
             />
           </div>
         ))}
       </div>
 
       <div>
-        <label className="block text-xs text-gray-500 mb-0.5">Notas</label>
-        <textarea
+        <label className="block text-xs text-muted-foreground mb-0.5">Notas</label>
+        <Textarea
           value={notes}
           onChange={e => { setNotes(e.target.value); setSaved(false); }}
           placeholder="Observações sobre o desempenho..."
           rows={2}
-          className="w-full border border-gray-200 rounded px-2 py-1.5 text-xs resize-y"
+          className="text-xs resize-y min-h-0"
         />
       </div>
 
-      <button
+      <Button
         onClick={handleSave}
         disabled={saving}
-        className="flex items-center gap-1.5 bg-[#C97B4B] hover:bg-[#B56A3A] text-white text-xs font-medium px-3 py-1.5 rounded-lg disabled:opacity-50"
+        size="sm"
+        className="text-xs"
       >
         {saved ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
         {saving ? 'Salvando...' : saved ? 'Salvo!' : 'Salvar métricas'}
-      </button>
+      </Button>
     </div>
   )
 }

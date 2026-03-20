@@ -1,8 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { toast } from 'sonner'
 import { submitFeedback } from '@/app/actions/agent-feedback'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog'
 
 const FEEDBACK_OPTIONS = [
   'tom errado',
@@ -43,26 +52,24 @@ export function FeedbackModal({ entityType, entityId, onSubmit, onClose }: Feedb
         feedbackNotes: notes,
       })
       await onSubmit(selected, notes)
+      toast.success('Feedback enviado com sucesso')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
-        <div className="flex items-center justify-between p-4 border-b border-gray-100">
-          <h3 className="text-sm font-semibold text-gray-900">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
             Reprovar {entityType === 'idea' ? 'ideia' : 'imagem'}
-          </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <p className="text-xs font-medium text-gray-500 mb-2">Motivo (selecione um ou mais)</p>
+            <p className="text-xs font-medium text-muted-foreground mb-2">Motivo (selecione um ou mais)</p>
             <div className="flex flex-wrap gap-1.5">
               {FEEDBACK_OPTIONS.map(option => (
                 <button
@@ -71,8 +78,8 @@ export function FeedbackModal({ entityType, entityId, onSubmit, onClose }: Feedb
                   onClick={() => toggleOption(option)}
                   className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
                     selected.includes(option)
-                      ? 'bg-red-100 border-red-300 text-red-700'
-                      : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                      ? 'bg-red-500/20 border-red-500/40 text-red-400'
+                      : 'bg-secondary border-border text-muted-foreground hover:bg-muted'
                   }`}
                 >
                   {option}
@@ -82,34 +89,34 @@ export function FeedbackModal({ entityType, entityId, onSubmit, onClose }: Feedb
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Detalhes (opcional)</label>
-            <textarea
+            <label className="block text-xs font-medium text-muted-foreground mb-1">Detalhes (opcional)</label>
+            <Textarea
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="Descreva o que precisa mudar…"
               rows={3}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="text-sm"
             />
           </div>
 
-          <div className="flex justify-end gap-2">
-            <button
+          <DialogFooter>
+            <Button
               type="button"
+              variant="ghost"
               onClick={onClose}
-              className="text-sm text-gray-500 hover:text-gray-700 px-3 py-2"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="destructive"
               disabled={submitting || (selected.length === 0 && !notes.trim())}
-              className="bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50"
             >
               {submitting ? 'Enviando…' : 'Reprovar'}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

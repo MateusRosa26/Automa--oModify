@@ -2,7 +2,10 @@
 
 import { useState } from 'react'
 import { Link2, Check } from 'lucide-react'
+import { toast } from 'sonner'
 import { saveInstagramLink } from '@/app/actions/posts'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 interface InstagramLinkInputProps {
   postId: string
@@ -16,7 +19,7 @@ export function InstagramLinkInput({ postId, existingShortcode }: InstagramLinkI
 
   if (saved && existingShortcode) {
     return (
-      <div className="flex items-center gap-1.5 text-xs text-gray-500">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Link2 className="w-3 h-3" />
         <span>instagram.com/p/{existingShortcode}</span>
       </div>
@@ -29,6 +32,7 @@ export function InstagramLinkInput({ postId, existingShortcode }: InstagramLinkI
     try {
       await saveInstagramLink(postId, url.trim())
       setSaved(true)
+      toast.success('Link do Instagram salvo')
     } finally {
       setSaving(false)
     }
@@ -36,22 +40,24 @@ export function InstagramLinkInput({ postId, existingShortcode }: InstagramLinkI
 
   return (
     <div className="flex items-center gap-2 mt-2">
-      <Link2 className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-      <input
+      <Link2 className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+      <Input
         type="url"
         value={url}
         onChange={e => setUrl(e.target.value)}
         placeholder="https://instagram.com/p/..."
-        className="flex-1 text-xs border rounded px-2 py-1"
+        className="flex-1 text-xs h-7"
       />
-      <button
+      <Button
         onClick={handleSave}
         disabled={saving || !url.trim()}
-        className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2 py-1 rounded flex items-center gap-1 disabled:opacity-50"
+        variant="secondary"
+        size="sm"
+        className="text-xs"
       >
         <Check className="w-3 h-3" />
         {saving ? '...' : 'Salvar'}
-      </button>
+      </Button>
     </div>
   )
 }
