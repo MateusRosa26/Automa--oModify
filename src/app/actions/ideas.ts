@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
-import type { IdeaOrigin, IdeaStatus, IdeaReference } from '@/types/database'
+import type { IdeaOrigin, IdeaStatus, IdeaReference, IdeaRow, IdeaCommentRow, UserRow } from '@/types/database'
 
 export async function createIdea(formData: {
   title: string
@@ -140,4 +140,46 @@ export async function deleteComment(commentId: string) {
   if (error) throw new Error(error.message)
 
   revalidatePath('/dashboard/ideas')
+}
+
+const PAGE_SIZE = 20
+
+export async function getIdeasPaginated(offset: number = 0): Promise<{
+  ideas: IdeaRow[]
+  total: number
+}> {
+  const supabase = await createClient()
+
+  const { count } = await supabase
+    .from('ideas')
+    .select('*', { count: 'exact', head: true })
+
+  const { data } = await supabase
+    .from('ideas')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + PAGE_SIZE - 1)
+
+  return {
+    ideas: (data as IdeaRow[]) ?? [],
+    total: count ?? 0,
+  }
+}
+
+export async function getCommentsForIdeas(ideaIds: string[]): Promise<Record<string, (IdeaCommentRow & { user: Pick<UserRow, 'name'> })[]>> {
+  if (ideaIds.length === 0) return {}
+  const supabase = await createClient()
+
+  const { data: comments } = await supabase
+    .from('idea_comments')
+    .select('*, user:users(name)')
+    .in('idea_id', ideaIds)
+    .order('created_at', { ascending: true })
+
+  const commentsByIdea: Record<string, (IdeaCommentRow & { user: Pick<UserRow, 'name'> })[]> = {}
+  for (const c of (comments ?? []) as (IdeaCommentRow & { user: Pick<UserRow, 'name'> })[]) {
+    if (!commentsByIdea[c.idea_id]) commentsByIdea[c.idea_id] = []
+    commentsByIdea[c.idea_id].push(c)
+  }
+  return commentsByIdea
 }
