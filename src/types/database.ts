@@ -5,7 +5,7 @@ export type IdeaOrigin = 'team' | 'ai_assisted' | 'ai_generated'
 export type IdeaStatus = 'idea' | 'in_development' | 'ready'
 export type CycleStatus = 'running' | 'awaiting_approval' | 'approved' | 'completed' | 'failed'
 export type ContentApprovalStatus = 'pending' | 'approved' | 'rejected'
-export type ContentFormat = 'carousel' | 'collage' | 'single_image'
+export type ContentFormat = 'carousel' | 'collage' | 'single_image' | 'reel'
 
 export interface IdeaReference {
   url: string
@@ -33,6 +33,7 @@ export interface PostRow {
   created_by: string
   assigned_to: string | null
   creative_url: string | null
+  instagram_post_id: string | null
   created_at: string
   updated_at: string
 }
@@ -125,6 +126,8 @@ export interface GeneratedIdeaRow {
   rejection_notes: string | null
   iteration_count: number
   promoted_post_id: string | null
+  original_snapshot: Record<string, unknown> | null
+  channel: string
   created_at: string
   updated_at: string
 }
@@ -154,6 +157,51 @@ export interface AgentFeedbackRow {
   created_at: string
 }
 
+export interface EditDiffRow {
+  id: string
+  idea_id: string
+  cycle_id: string | null
+  field: string
+  original_value: string | null
+  edited_value: string | null
+  diff_category: string
+  diff_detail: string | null
+  created_at: string
+}
+
+export interface InspirationReferenceRow {
+  id: string
+  type: 'visual' | 'copy' | 'concept'
+  url: string | null
+  description: string
+  tags: string[]
+  pillar: string | null
+  active: boolean
+  created_by: string | null
+  created_at: string
+}
+
+export interface PostPerformanceRow {
+  id: string
+  post_id: string | null
+  idea_id: string | null
+  published_at: string | null
+  likes: number
+  comments: number
+  saves: number
+  shares: number
+  reach: number
+  impressions: number
+  engagement_rate: number
+  link_clicks: number
+  profile_visits: number
+  follows_from_post: number
+  notes: string | null
+  metrics_finalized: boolean
+  created_at: string
+  updated_at: string
+}
+
 // ── Insert types ──────────────────────────────────────────────────────────────
 
 export interface PostInsert {
@@ -166,6 +214,7 @@ export interface PostInsert {
   created_by: string
   assigned_to?: string | null
   creative_url?: string | null
+  instagram_post_id?: string | null
 }
 
 export interface IdeaInsert {
@@ -258,8 +307,8 @@ export interface Database {
       }
       generated_ideas: {
         Row: GeneratedIdeaRow
-        Insert: Omit<GeneratedIdeaRow, 'id' | 'created_at' | 'updated_at' | 'approval_status' | 'rejection_reasons' | 'rejection_notes' | 'iteration_count' | 'promoted_post_id'>
-        Update: Partial<{ approval_status: ContentApprovalStatus; rejection_reasons: string[]; rejection_notes: string; iteration_count: number; promoted_post_id: string }>
+        Insert: Omit<GeneratedIdeaRow, 'id' | 'created_at' | 'updated_at' | 'approval_status' | 'rejection_reasons' | 'rejection_notes' | 'iteration_count' | 'promoted_post_id' | 'original_snapshot' | 'channel'>
+        Update: Partial<{ approval_status: ContentApprovalStatus; rejection_reasons: string[]; rejection_notes: string; iteration_count: number; promoted_post_id: string; original_snapshot: Record<string, unknown>; channel: string }>
         Relationships: []
       }
       image_variations: {
@@ -272,6 +321,24 @@ export interface Database {
         Row: AgentFeedbackRow
         Insert: AgentFeedbackInsert
         Update: never
+        Relationships: []
+      }
+      edit_diffs: {
+        Row: EditDiffRow
+        Insert: Omit<EditDiffRow, 'id' | 'created_at'>
+        Update: never
+        Relationships: []
+      }
+      inspiration_references: {
+        Row: InspirationReferenceRow
+        Insert: Omit<InspirationReferenceRow, 'id' | 'created_at' | 'active'>
+        Update: Partial<{ description: string; url: string | null; tags: string[]; pillar: string | null; active: boolean }>
+        Relationships: []
+      }
+      post_performance: {
+        Row: PostPerformanceRow
+        Insert: Omit<PostPerformanceRow, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<PostPerformanceRow, 'id' | 'created_at' | 'updated_at'>>
         Relationships: []
       }
     }
