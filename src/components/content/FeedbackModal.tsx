@@ -52,7 +52,8 @@ export function FeedbackModal({ entityType, entityId, onSubmit, onClose }: Feedb
         feedbackNotes: notes,
       })
       await onSubmit(selected, notes)
-      toast.success('Feedback enviado com sucesso')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao enviar feedback.')
     } finally {
       setSubmitting(false)
     }
