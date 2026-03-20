@@ -108,3 +108,21 @@ export async function promoteIdeaToPost(ideaId: string) {
   revalidatePath('/dashboard/ideas')
   revalidatePath('/dashboard/calendar')
 }
+
+export async function deleteIdea(ideaId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const { error } = await supabase.from('ideas').delete().eq('id', ideaId)
+  if (error) throw new Error(error.message)
+
+  await supabase.from('audit_log').insert({
+    user_id: user.id,
+    action: 'deleted idea',
+    entity_type: 'ideas',
+    entity_id: ideaId,
+  })
+
+  revalidatePath('/dashboard/ideas')
+}

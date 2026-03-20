@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, MessageSquare, ArrowUpRight, ExternalLink } from 'lucide-react'
+import { ChevronDown, MessageSquare, ArrowUpRight, ExternalLink, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { IdeaRow, IdeaCommentRow, UserRow } from '@/types/database'
-import { updateIdeaStatus, addComment, promoteIdeaToPost } from '@/app/actions/ideas'
+import { updateIdeaStatus, addComment, promoteIdeaToPost, deleteIdea } from '@/app/actions/ideas'
 
 const STATUS_COLORS: Record<string, string> = {
   idea: 'bg-stone-100 text-stone-600 dark:bg-stone-500/20 dark:text-stone-400',
@@ -72,6 +72,16 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
       toast.error('Erro ao comentar: ' + (err instanceof Error ? err.message : 'Erro desconhecido'))
     } finally {
       setSubmittingComment(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!confirm('Excluir esta ideia permanentemente?')) return
+    try {
+      await deleteIdea(idea.id)
+      toast.success('Ideia excluída.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao excluir.')
     }
   }
 
@@ -153,6 +163,11 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 {promoting ? '…' : 'Promover a post'}
+              </Button>
+            )}
+            {canEdit && (
+              <Button variant="ghost" size="sm" onClick={handleDelete} className="text-red-500 hover:text-red-600 hover:bg-red-500/10">
+                <Trash2 className="h-4 w-4 mr-1" /> Excluir
               </Button>
             )}
           </div>
