@@ -587,9 +587,9 @@ src/app/actions/generated-ideas.ts (alterações)
 
 ---
 
-## 14. O que NÃO entra na v1
+## 14. O que NÃO entra (nunca ou futuro distante)
 
-- Auto-post via Instagram API (requer app approval pelo Meta)
+- **Auto-post via Instagram API** — risco de penalização/ban por automação. O operador publica manualmente e cola o link. Essa decisão é permanente até que o Meta mude as regras.
 - LinkedIn (v1.1)
 - TikTok metrics auto-fetch (v1.1 — foco primeiro em Instagram learning loop)
 - Meta-agent que reescreve prompts automaticamente (v2)
