@@ -48,7 +48,7 @@ const defaultStartDate = format(today, 'yyyy-MM-dd')
 const defaultEndDate = format(addDays(today, 14), 'yyyy-MM-dd')
 
 export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit, goals }: ContentReviewClientProps) {
-  const [filterStatus, setFilterStatus] = useState<ContentApprovalStatus | 'all'>('all')
+  const [filterStatus, setFilterStatus] = useState<ContentApprovalStatus | 'all'>('pending')
   const [channelFilter, setChannelFilter] = useState('all')
   const [showCreateCycle, setShowCreateCycle] = useState(false)
   const [cycleForm, setCycleForm] = useState({

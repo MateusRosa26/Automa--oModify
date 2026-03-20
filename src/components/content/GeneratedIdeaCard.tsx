@@ -7,7 +7,8 @@ import { ImageVariationGrid } from '@/components/content/ImageVariationGrid'
 import { FeedbackModal } from '@/components/content/FeedbackModal'
 import { PostPerformanceForm } from '@/components/content/PostPerformanceForm'
 import { InstagramLinkInput } from '@/components/content/InstagramLinkInput'
-import { promoteGeneratedIdeaToPost, updateIdeaApproval } from '@/app/actions/generated-ideas'
+import { promoteGeneratedIdeaToPost, updateIdeaApproval, deleteGeneratedIdea } from '@/app/actions/generated-ideas'
+import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { GeneratedIdeaRow, ImageVariationRow } from '@/types/database'
 
@@ -57,6 +58,16 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
       toast.error(err instanceof Error ? err.message : 'Erro ao aprovar ideia.')
     } finally {
       setPromoting(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!confirm('Excluir esta ideia permanentemente? As imagens e feedbacks relacionados também serão removidos.')) return
+    try {
+      await deleteGeneratedIdea(idea.id)
+      toast.success('Ideia excluída.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao excluir.')
     }
   }
 
@@ -146,6 +157,29 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
             >
               <X className="w-3.5 h-3.5" />
               Reprovar
+            </Button>
+          </div>
+        )}
+
+        {canEdit && idea.approval_status === 'rejected' && (
+          <div className="flex items-center gap-2 mt-3">
+            <Button
+              onClick={() => setShowFeedback(true)}
+              variant="outline"
+              size="sm"
+              className="text-xs"
+            >
+              <X className="w-3.5 h-3.5" />
+              Reprovar novamente
+            </Button>
+            <Button
+              onClick={handleDelete}
+              variant="ghost"
+              size="sm"
+              className="text-xs text-red-500 hover:text-red-600 hover:bg-red-500/10"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Excluir
             </Button>
           </div>
         )}

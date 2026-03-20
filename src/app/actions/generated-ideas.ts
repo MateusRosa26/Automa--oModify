@@ -104,3 +104,31 @@ export async function promoteGeneratedIdeaToPost(ideaId: string) {
   revalidatePath('/dashboard/content')
   revalidatePath('/dashboard/calendar')
 }
+
+export async function deleteGeneratedIdea(ideaId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  // Delete related image variations first
+  await supabase.from('image_variations').delete().eq('idea_id', ideaId)
+
+  // Delete related feedback
+  await supabase.from('agent_feedback').delete().eq('entity_id', ideaId)
+
+  // Delete related edit diffs
+  await supabase.from('edit_diffs').delete().eq('idea_id', ideaId)
+
+  // Delete the idea itself
+  const { error } = await supabase.from('generated_ideas').delete().eq('id', ideaId)
+  if (error) throw new Error(error.message)
+
+  await supabase.from('audit_log').insert({
+    user_id: user.id,
+    action: 'deleted generated idea',
+    entity_type: 'generated_ideas',
+    entity_id: ideaId,
+  })
+
+  revalidatePath('/dashboard/content')
+}
