@@ -116,9 +116,9 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
           </div>
         )}
 
-        {idea.approval_status === 'rejected' && idea.rejection_reasons?.length > 0 && (
+        {idea.approval_status === 'rejected' && (idea.rejection_reasons ?? []).length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
-            {idea.rejection_reasons.map((r, i) => (
+            {(idea.rejection_reasons ?? []).map((r, i) => (
               <span key={i} className="text-xs bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400 px-2 py-0.5 rounded-full">{r}</span>
             ))}
             {idea.rejection_notes && (
@@ -176,9 +176,9 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
             <p className="text-sm text-foreground whitespace-pre-wrap">{idea.copy}</p>
           </div>
 
-          {idea.hashtags.length > 0 && (
+          {(idea.hashtags ?? []).length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {idea.hashtags.map((h, i) => (
+              {(idea.hashtags ?? []).map((h, i) => (
                 <span key={i} className="text-xs text-blue-700 bg-blue-100 dark:text-blue-400 dark:bg-blue-500/20 px-2 py-0.5 rounded-full">{h}</span>
               ))}
             </div>
@@ -213,9 +213,9 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
             <div className="bg-red-100 border border-red-200 dark:bg-red-500/20 dark:border-red-500/30 rounded-lg p-3">
               <p className="text-xs font-medium text-red-700 dark:text-red-400 mb-1">Motivo da reprovação</p>
               <p className="text-sm text-red-700/80 dark:text-red-400/80">{idea.rejection_notes}</p>
-              {idea.rejection_reasons?.length > 0 && (
+              {(idea.rejection_reasons ?? []).length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
-                  {idea.rejection_reasons.map((r, i) => (
+                  {(idea.rejection_reasons ?? []).map((r, i) => (
                     <span key={i} className="text-xs bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400 px-2 py-0.5 rounded-full">{r}</span>
                   ))}
                 </div>

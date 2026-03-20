@@ -34,7 +34,14 @@ async function loadCycleContent(supabase: Awaited<ReturnType<typeof createClient
     }
   }
 
-  return { ideas, imagesByIdea }
+  // Ensure rejection_reasons is always an array (DB may return null)
+  const safeIdeas = ideas.map(idea => ({
+    ...idea,
+    rejection_reasons: idea.rejection_reasons ?? [],
+    hashtags: idea.hashtags ?? [],
+  }))
+
+  return { ideas: safeIdeas, imagesByIdea }
 }
 
 export default async function ContentPage() {
@@ -43,11 +50,15 @@ export default async function ContentPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
 
-  const [{ data: profileData }, { data: cyclesData }, { data: goalsData }] = await Promise.all([
+  const [profileResult, cyclesResult, goalsResult] = await Promise.all([
     supabase.from('users').select('*').eq('id', user.id).single(),
     supabase.from('content_cycles').select('*').order('created_at', { ascending: false }).limit(5),
     supabase.from('monthly_goals').select('id, month').order('month', { ascending: false }).limit(12),
   ])
+
+  const profileData = profileResult.data
+  const cyclesData = cyclesResult.data
+  const goalsData = goalsResult.data
 
   const profile = profileData as UserRow | null
   const canEdit = profile ? ['admin', 'operator'].includes(profile.role) : false
