@@ -1,8 +1,22 @@
 'use client'
 
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { addDays, format } from 'date-fns'
+import { toast } from 'sonner'
 import { ContentDayGroup } from '@/components/content/ContentDayGroup'
 import { ChannelTabs } from '@/components/content/ChannelTabs'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { createCycle } from '@/app/actions/cycles'
 import type { ContentCycleRow, GeneratedIdeaRow, ImageVariationRow, ContentApprovalStatus } from '@/types/database'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -26,11 +40,23 @@ interface ContentReviewClientProps {
   ideas: GeneratedIdeaRow[]
   imagesByIdea: Record<string, ImageVariationRow[]>
   canEdit: boolean
+  goals: Array<{ id: string; month: string }>
 }
 
-export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit }: ContentReviewClientProps) {
+const today = new Date()
+const defaultStartDate = format(today, 'yyyy-MM-dd')
+const defaultEndDate = format(addDays(today, 14), 'yyyy-MM-dd')
+
+export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit, goals }: ContentReviewClientProps) {
   const [filterStatus, setFilterStatus] = useState<ContentApprovalStatus | 'all'>('all')
   const [channelFilter, setChannelFilter] = useState('all')
+  const [showCreateCycle, setShowCreateCycle] = useState(false)
+  const [cycleForm, setCycleForm] = useState({
+    startDate: defaultStartDate,
+    endDate: defaultEndDate,
+    goalId: '',
+  })
+  const [creatingCycle, setCreatingCycle] = useState(false)
 
   const filteredIdeas = ideas.filter(idea => {
     if (filterStatus !== 'all' && idea.approval_status !== filterStatus) return false
@@ -48,6 +74,27 @@ export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit }: Co
   const sortedDates = Object.keys(ideasByDate).sort()
   const currentCycle = cycles[0] ?? null
 
+  async function handleCreateCycle() {
+    if (!cycleForm.startDate || !cycleForm.endDate) {
+      toast.error('Defina as datas do ciclo.')
+      return
+    }
+    setCreatingCycle(true)
+    try {
+      await createCycle({
+        cycleStart: cycleForm.startDate,
+        cycleEnd: cycleForm.endDate,
+        goalId: cycleForm.goalId || null,
+      })
+      toast.success('Ciclo criado com sucesso!')
+      setShowCreateCycle(false)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao criar ciclo.')
+    } finally {
+      setCreatingCycle(false)
+    }
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -55,11 +102,18 @@ export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit }: Co
           <h1 className="text-2xl font-bold text-foreground">Conteúdo Gerado</h1>
           <p className="text-muted-foreground text-sm mt-1">Revise e aprove o conteúdo criado pelos agentes de IA</p>
         </div>
-        {currentCycle && (
-          <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${STATUS_COLORS[currentCycle.status]}`}>
-            {STATUS_LABELS[currentCycle.status]}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {currentCycle && (
+            <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${STATUS_COLORS[currentCycle.status]}`}>
+              {STATUS_LABELS[currentCycle.status]}
+            </span>
+          )}
+          {canEdit && (
+            <Button size="sm" onClick={() => setShowCreateCycle(true)}>
+              <Plus className="h-4 w-4 mr-1" /> Novo Ciclo
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-3 mb-5">
@@ -97,6 +151,58 @@ export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit }: Co
           ))}
         </div>
       )}
+
+      <Dialog open={showCreateCycle} onOpenChange={(open) => { if (!open) setShowCreateCycle(false) }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Criar Novo Ciclo</DialogTitle>
+            <DialogDescription>Defina o período do ciclo de conteúdo</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">Data de início</label>
+              <Input
+                type="date"
+                value={cycleForm.startDate}
+                onChange={e => setCycleForm(prev => ({ ...prev, startDate: e.target.value }))}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">Data de fim</label>
+              <Input
+                type="date"
+                value={cycleForm.endDate}
+                onChange={e => setCycleForm(prev => ({ ...prev, endDate: e.target.value }))}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">Meta (opcional)</label>
+              <select
+                value={cycleForm.goalId}
+                onChange={e => setCycleForm(prev => ({ ...prev, goalId: e.target.value }))}
+                className="w-full text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <option value="">Nenhuma meta</option>
+                {goals.map(goal => (
+                  <option key={goal.id} value={goal.id}>{goal.month}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setShowCreateCycle(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={handleCreateCycle} disabled={creatingCycle}>
+              {creatingCycle ? 'Criando…' : 'Criar Ciclo'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
