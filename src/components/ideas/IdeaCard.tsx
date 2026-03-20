@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, MessageSquare, ArrowUpRight, ExternalLink, Trash2 } from 'lucide-react'
+import { ChevronDown, MessageSquare, ArrowUpRight, ExternalLink, Trash2, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { IdeaRow, IdeaCommentRow, UserRow } from '@/types/database'
-import { updateIdeaStatus, addComment, promoteIdeaToPost, deleteIdea } from '@/app/actions/ideas'
+import { updateIdeaStatus, addComment, promoteIdeaToPost, deleteIdea, deleteComment } from '@/app/actions/ideas'
 
 const STATUS_COLORS: Record<string, string> = {
   idea: 'bg-stone-100 text-stone-600 dark:bg-stone-500/20 dark:text-stone-400',
@@ -82,6 +82,15 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
       toast.success('Ideia excluída.')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao excluir.')
+    }
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    try {
+      await deleteComment(commentId)
+      toast.success('Comentário excluído.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao excluir comentário.')
     }
   }
 
@@ -218,6 +227,15 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
                       <span className="text-xs text-muted-foreground">
                         {format(new Date(c.created_at), "d MMM, HH:mm", { locale: ptBR })}
                       </span>
+                      {c.user_id === currentUserId && (
+                        <button
+                          onClick={() => handleDeleteComment(c.id)}
+                          className="ml-auto text-muted-foreground hover:text-red-500 transition-colors"
+                          aria-label="Excluir comentário"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
                     <p className="text-sm text-foreground mt-0.5">{c.content}</p>
                   </div>
