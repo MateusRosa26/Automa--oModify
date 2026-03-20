@@ -78,7 +78,7 @@ export function UserRow({ user, isCurrentUser, canEditRoles }: UserRowProps) {
             <select
               value={newRole}
               onChange={e => setNewRole(e.target.value as UserRole)}
-              className="text-sm rounded-lg border border-input bg-transparent px-2 py-1 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <option value="admin">Admin</option>
               <option value="operator">Operador</option>
@@ -91,12 +91,13 @@ export function UserRow({ user, isCurrentUser, canEditRoles }: UserRowProps) {
             >
               {savingRole ? '...' : 'Salvar'}
             </Button>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => { setEditingRole(false); setNewRole(user.role) }}
-              className="text-xs text-muted-foreground hover:text-foreground"
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="flex items-center gap-2">
@@ -104,12 +105,13 @@ export function UserRow({ user, isCurrentUser, canEditRoles }: UserRowProps) {
               {ROLE_LABELS[user.role]}
             </span>
             {canEditRoles && !isCurrentUser && (
-              <button
+              <Button
+                variant="link"
+                size="xs"
                 onClick={() => setEditingRole(true)}
-                className="text-xs text-primary hover:underline"
               >
                 Editar
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -131,22 +133,24 @@ export function UserRow({ user, isCurrentUser, canEditRoles }: UserRowProps) {
             >
               {savingWhatsapp ? '...' : 'Salvar'}
             </Button>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => { setEditingWhatsapp(false); setNewWhatsapp(user.whatsapp ?? '') }}
-              className="text-xs text-muted-foreground hover:text-foreground"
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="flex items-center gap-2">
             <span className="text-sm text-foreground">{user.whatsapp ?? '—'}</span>
-            <button
+            <Button
+              variant="link"
+              size="xs"
               onClick={() => setEditingWhatsapp(true)}
-              className="text-xs text-primary hover:underline"
             >
               Editar
-            </button>
+            </Button>
           </div>
         )}
       </td>

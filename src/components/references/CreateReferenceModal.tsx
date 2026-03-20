@@ -71,16 +71,15 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
             <label className="block text-sm font-medium text-foreground mb-1">Tipo</label>
             <div className="flex gap-2">
               {(['visual', 'copy', 'concept'] as const).map(t => (
-                <button
+                <Button
                   key={t}
                   type="button"
+                  variant={type === t ? 'default' : 'secondary'}
+                  size="sm"
                   onClick={() => setType(t)}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
-                    type === t ? 'bg-foreground text-background' : 'bg-secondary text-muted-foreground hover:bg-muted'
-                  }`}
                 >
                   {t === 'visual' ? 'Visual' : t === 'copy' ? 'Copy' : 'Conceito'}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -113,18 +112,16 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
             <label className="block text-sm font-medium text-foreground mb-1">Tags</label>
             <div className="flex flex-wrap gap-2">
               {TAG_OPTIONS.map(tag => (
-                <button
+                <Button
                   key={tag}
                   type="button"
+                  variant={tags.includes(tag) ? 'default' : 'secondary'}
+                  size="xs"
                   onClick={() => toggleTag(tag)}
-                  className={`px-2 py-1 rounded text-xs font-medium ${
-                    tags.includes(tag)
-                      ? 'bg-primary/20 text-primary'
-                      : 'bg-secondary text-muted-foreground hover:bg-muted'
-                  }`}
+                  className={tags.includes(tag) ? 'bg-primary/20 text-primary hover:bg-primary/30' : ''}
                 >
                   {tag}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -135,7 +132,7 @@ export function CreateReferenceModal({ onClose }: CreateReferenceModalProps) {
             <select
               value={pillar}
               onChange={e => setPillar(e.target.value)}
-              className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="w-full text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <option value="">Nenhum</option>
               {PILLAR_OPTIONS.map(p => (

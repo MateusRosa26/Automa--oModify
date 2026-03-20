@@ -107,21 +107,30 @@ export function IdeaCard({ idea, comments, canEdit, currentUserId }: IdeaCardPro
               <p className="text-sm text-muted-foreground mt-1.5 line-clamp-2">{idea.description}</p>
             )}
           </div>
-          <button onClick={() => setExpanded(e => !e)} className="text-muted-foreground hover:text-foreground flex-shrink-0">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={expanded ? 'Recolher detalhes' : 'Expandir detalhes'}
+            onClick={() => setExpanded(e => !e)}
+            className="flex-shrink-0"
+          >
             <ChevronDown className={`w-5 h-5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-          </button>
+          </Button>
         </div>
 
         <div className="flex items-center justify-between mt-3">
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span>{format(new Date(idea.created_at), "d MMM yyyy", { locale: ptBR })}</span>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label={`Ver ${comments.length} comentário${comments.length !== 1 ? 's' : ''}`}
               onClick={() => setExpanded(e => !e)}
-              className="flex items-center gap-1 hover:text-foreground"
+              className="text-xs text-muted-foreground gap-1 h-auto px-1 py-0"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               {comments.length}
-            </button>
+            </Button>
           </div>
 
           <div className="flex items-center gap-2">

@@ -91,18 +91,16 @@ export function CreatePostModal({ onClose, users, defaultDate }: CreatePostModal
             <label className="block text-sm font-medium text-foreground mb-2">Plataformas</label>
             <div className="flex flex-wrap gap-2">
               {PLATFORMS.map(p => (
-                <button
+                <Button
                   key={p}
                   type="button"
+                  variant={platforms.includes(p) ? 'default' : 'outline'}
+                  size="xs"
                   onClick={() => togglePlatform(p)}
-                  className={`text-xs px-3 py-1.5 rounded-full border transition-colors capitalize ${
-                    platforms.includes(p)
-                      ? 'bg-primary border-primary text-primary-foreground'
-                      : 'border-border text-muted-foreground hover:border-primary/50'
-                  }`}
+                  className="rounded-full capitalize"
                 >
                   {p}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -113,7 +111,7 @@ export function CreatePostModal({ onClose, users, defaultDate }: CreatePostModal
               <select
                 value={status}
                 onChange={e => setStatus(e.target.value as PostStatus)}
-                className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="idea">Ideia</option>
                 <option value="draft">Rascunho</option>
@@ -136,7 +134,7 @@ export function CreatePostModal({ onClose, users, defaultDate }: CreatePostModal
             <select
               value={assignedTo}
               onChange={e => setAssignedTo(e.target.value)}
-              className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <option value="">— nenhum —</option>
               {users.map(u => (

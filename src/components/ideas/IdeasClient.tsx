@@ -44,7 +44,7 @@ export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: I
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value as IdeaStatus | 'todos')}
-          className="text-sm border border-border rounded-lg px-2 py-1.5 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="todos">Todos os status</option>
           <option value="idea">Ideia</option>
@@ -55,7 +55,7 @@ export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: I
         <select
           value={filterOrigin}
           onChange={e => setFilterOrigin(e.target.value)}
-          className="text-sm border border-border rounded-lg px-2 py-1.5 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="todos">Todas as origens</option>
           <option value="team">Equipe</option>
@@ -70,12 +70,13 @@ export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: I
         <div className="text-center py-16 text-muted-foreground">
           <p className="text-base">Nenhuma ideia encontrada</p>
           {canEdit && (
-            <button
+            <Button
+              variant="link"
               onClick={() => setShowCreate(true)}
-              className="mt-3 text-sm text-primary hover:underline"
+              className="mt-3"
             >
               Criar a primeira ideia
-            </button>
+            </Button>
           )}
         </div>
       ) : (

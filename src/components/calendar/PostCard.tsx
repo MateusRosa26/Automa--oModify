@@ -75,12 +75,14 @@ export function PostCard({ post, canEdit }: PostCardProps) {
             {STATUS_LABELS[post.status]}
           </span>
           {canEdit && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={open ? 'Recolher detalhes' : 'Expandir detalhes'}
               onClick={() => setOpen(o => !o)}
-              className="text-muted-foreground hover:text-foreground"
             >
               <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -114,7 +116,11 @@ export function PostCard({ post, canEdit }: PostCardProps) {
               <ExternalLink className="w-3 h-3" /> Criativo
             </a>
           )}
-          <button
+          <Button
+            variant="destructive"
+            size="icon-xs"
+            aria-label="Excluir post"
+            className="ml-auto"
             onClick={async () => {
               if (!confirm('Excluir este post?')) return
               setLoading(true)
@@ -128,10 +134,9 @@ export function PostCard({ post, canEdit }: PostCardProps) {
               }
             }}
             disabled={loading}
-            className="text-xs text-destructive hover:text-destructive/80 px-2 py-1 rounded hover:bg-destructive/10 disabled:opacity-50 ml-auto"
           >
             <Trash2 className="w-3 h-3" />
-          </button>
+          </Button>
         </div>
       )}
     </div>

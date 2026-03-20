@@ -71,6 +71,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Período anterior"
             onClick={() => setCurrentDate(d => view === 'month' ? subMonths(d, 1) : new Date(d.getTime() - 7 * 86400000))}
           >
             <ChevronLeft className="w-4 h-4" />
@@ -81,6 +82,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Próximo período"
             onClick={() => setCurrentDate(d => view === 'month' ? addMonths(d, 1) : new Date(d.getTime() + 7 * 86400000))}
           >
             <ChevronRight className="w-4 h-4" />
@@ -89,18 +91,22 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
 
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg border border-border overflow-hidden">
-            <button
+            <Button
+              variant={view === 'month' ? 'default' : 'ghost'}
+              size="sm"
               onClick={() => setView('month')}
-              className={`px-3 py-1.5 text-sm ${view === 'month' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary'}`}
+              className="rounded-none"
             >
               Mês
-            </button>
-            <button
+            </Button>
+            <Button
+              variant={view === 'week' ? 'default' : 'ghost'}
+              size="sm"
               onClick={() => setView('week')}
-              className={`px-3 py-1.5 text-sm ${view === 'week' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary'}`}
+              className="rounded-none"
             >
               Semana
-            </button>
+            </Button>
           </div>
 
           {canEdit && (
@@ -119,7 +125,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value as PostStatus | 'todos')}
-          className="text-sm border border-border rounded-lg px-2 py-1.5 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="todos">Todos os status</option>
           <option value="idea">Ideia</option>
@@ -131,7 +137,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
         <select
           value={filterPlatform}
           onChange={e => setFilterPlatform(e.target.value)}
-          className="text-sm border border-border rounded-lg px-2 py-1.5 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="todos">Todas as plataformas</option>
           {PLATFORMS.map(p => (
@@ -142,7 +148,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
         <select
           value={filterAssignee}
           onChange={e => setFilterAssignee(e.target.value)}
-          className="text-sm border border-border rounded-lg px-2 py-1.5 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="todos">Todos os responsáveis</option>
           {users.map(u => (

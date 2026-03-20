@@ -99,7 +99,7 @@ export function CreateIdeaModal({ onClose }: { onClose: () => void }) {
             <select
               value={origin}
               onChange={e => setOrigin(e.target.value as IdeaOrigin)}
-              className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <option value="team">Equipe</option>
               <option value="ai_assisted">IA assistida</option>
@@ -116,13 +116,16 @@ export function CreateIdeaModal({ onClose }: { onClose: () => void }) {
                     <span className="flex-1 text-xs text-foreground truncate">
                       {ref.label ?? ref.url}
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="Remover referência"
                       onClick={() => removeReference(i)}
                       className="text-destructive/60 hover:text-destructive"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -145,6 +148,7 @@ export function CreateIdeaModal({ onClose }: { onClose: () => void }) {
                 type="button"
                 variant="ghost"
                 size="icon"
+                aria-label="Adicionar referência"
                 onClick={addReference}
                 disabled={!refUrl.trim()}
               >

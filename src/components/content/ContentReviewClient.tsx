@@ -67,7 +67,7 @@ export function ContentReviewClient({ cycles, ideas, imagesByIdea, canEdit }: Co
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value as ContentApprovalStatus | 'all')}
-          className="text-sm border border-border rounded-lg px-2 py-1.5 bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="text-sm rounded-lg border border-input bg-card text-foreground px-2.5 py-1.5 focus:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <option value="all">Todos os status</option>
           <option value="pending">Pendente</option>
