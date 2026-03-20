@@ -46,3 +46,13 @@ CREATE INDEX idx_inspiration_refs_type_active ON public.inspiration_references (
 ALTER TABLE public.inspiration_references ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "authenticated read" ON public.inspiration_references FOR SELECT TO authenticated USING (true);
 CREATE POLICY "authenticated write" ON public.inspiration_references FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+-- 6. System Credentials (tokens, API keys — service_role only)
+CREATE TABLE public.system_credentials (
+  id text PRIMARY KEY,
+  value text NOT NULL,
+  metadata jsonb DEFAULT '{}',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.system_credentials ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service_role only" ON public.system_credentials FOR ALL TO service_role USING (true) WITH CHECK (true);

@@ -9,15 +9,32 @@
 // --- START NODE: w8-config ---
 // Type: n8n-nodes-base.code
 const SK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + 'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6dmZ3aHV3ZWtwdmZlcmd2dW1xIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MzQwODA0OCwiZXhwIjoyMDg4OTg0MDQ4fQ.' + 'RKGLUZDtiaaFNCPUub47GtGLu9bpS41fFhldbT5hy6E';
+const supabaseUrl = 'https://pzvfwhuwekpvfergvumq.supabase.co';
+const headers = { 'apikey': SK, 'Authorization': 'Bearer ' + SK };
+
+// Load Instagram token from system_credentials (auto-refreshed by Workflow 9)
+let igToken = '';
+let igUserId = '';
+try {
+  const cred = await this.helpers.httpRequest({
+    method: 'GET',
+    url: supabaseUrl + '/rest/v1/system_credentials?id=eq.instagram_token&limit=1',
+    headers
+  });
+  if (cred && cred.length > 0) {
+    igToken = cred[0].value;
+    igUserId = (cred[0].metadata || {}).ig_user_id || '';
+  }
+} catch (e) {
+  // No token available — will skip gracefully
+}
 
 return [{
   json: {
-    supabaseUrl: 'https://pzvfwhuwekpvfergvumq.supabase.co',
+    supabaseUrl,
     supabaseKey: SK,
-    // Instagram Graph API token — operator must configure this
-    // Token stored in n8n credentials (Facebook Graph API)
-    igToken: '{{ $credentials.facebookGraphApi?.accessToken || "" }}',
-    igUserId: '{{ $credentials.facebookGraphApi?.userId || "" }}'
+    igToken,
+    igUserId
   }
 }];
 // --- END NODE: w8-config ---
@@ -85,6 +102,7 @@ return toFetch.map(p => ({
 // --- START NODE: w8-fetch-metrics ---
 // Type: n8n-nodes-base.code
 // This node runs once per post (after Split/Loop)
+// Token is loaded from system_credentials by Config node (auto-refreshed by Workflow 9)
 /*
 const item = $input.first().json;
 const config = item.config;
@@ -92,7 +110,7 @@ const igToken = config.igToken;
 const igUserId = config.igUserId;
 
 if (!igToken || !igUserId) {
-  return [{ json: { ...item, skip: true, reason: 'No Instagram token configured' } }];
+  return [{ json: { ...item, skip: true, reason: 'No Instagram token in system_credentials. Run setup first (see w9-token-refresher.js).' } }];
 }
 
 try {
