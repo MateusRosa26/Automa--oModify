@@ -81,6 +81,11 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${APPROVAL_COLORS[idea.approval_status]}`}>
                 {APPROVAL_LABELS[idea.approval_status]}
               </span>
+              {idea.iteration_count > 0 && (
+                <span className="text-xs text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
+                  Iteração {idea.iteration_count}
+                </span>
+              )}
               {idea.format && (
                 <span className="text-xs text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
                   {FORMAT_LABELS[idea.format] ?? idea.format}
@@ -108,6 +113,17 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
           <div className="flex items-center gap-1.5 mt-2 text-xs text-amber-700 bg-amber-100 border border-amber-200 dark:text-amber-400 dark:bg-amber-500/20 dark:border-amber-500/30 rounded-lg px-2.5 py-1.5">
             <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
             <span>Revisor de qualidade sinalizou alertas — veja os detalhes abaixo</span>
+          </div>
+        )}
+
+        {idea.approval_status === 'rejected' && idea.rejection_reasons.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-2">
+            {idea.rejection_reasons.map((r, i) => (
+              <span key={i} className="text-xs bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400 px-2 py-0.5 rounded-full">{r}</span>
+            ))}
+            {idea.rejection_notes && (
+              <span className="text-xs text-red-600 dark:text-red-400 italic ml-1 line-clamp-1">— {idea.rejection_notes}</span>
+            )}
           </div>
         )}
 
