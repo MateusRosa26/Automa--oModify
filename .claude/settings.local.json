@@ -175,7 +175,8 @@
       "Bash(__NEW_LINE_64e85b6f816e74ee__ echo:*)",
       "Bash(__NEW_LINE_3e53105991bc065c__ echo:*)",
       "Bash(npx tsc:*)",
-      "Bash(find /mnt/c/Users/mateu/OneDrive/Desktop/AutomaçãoModify/node_modules/shadcn -name *.css)"
+      "Bash(find /mnt/c/Users/mateu/OneDrive/Desktop/AutomaçãoModify/node_modules/shadcn -name *.css)",
+      "Bash(vercel logs:*)"
     ]
   }
 }
