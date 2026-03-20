@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { IconRailSidebar } from '@/components/layout/IconRailSidebar'
+import { MobileMenuButton } from '@/components/layout/MobileMenuButton'
 import { Toaster } from '@/components/ui/sonner'
 import type { UserRow } from '@/types/database'
 
@@ -26,8 +26,8 @@ export default async function DashboardLayout({
 
   return (
     <div className="flex min-h-screen bg-background">
-      <IconRailSidebar userRole={role} userName={name} />
-      <main className="flex-1 p-6 md:ml-14">
+      <MobileMenuButton userRole={role} userName={name} />
+      <main className="flex-1 p-6 pt-16 md:pt-6 md:ml-14">
         {children}
       </main>
       <Toaster />
