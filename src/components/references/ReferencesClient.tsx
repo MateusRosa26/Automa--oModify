@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Eye, EyeOff, Trash2, Pencil } from 'lucide-react'
+import { Plus, Eye, EyeOff, Trash2, Pencil, Search } from 'lucide-react'
 import { toggleReference, deleteReference } from '@/app/actions/inspiration-references'
 import { CreateReferenceModal } from './CreateReferenceModal'
 import { EditReferenceModal } from './EditReferenceModal'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import type { InspirationReferenceRow } from '@/types/database'
 
@@ -28,14 +29,24 @@ interface ReferencesClientProps {
 
 export function ReferencesClient({ references, canEdit }: ReferencesClientProps) {
   const [filterType, setFilterType] = useState<string>('all')
+  const [search, setSearch] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [toggling, setToggling] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [editingRef, setEditingRef] = useState<InspirationReferenceRow | null>(null)
 
-  const filtered = filterType === 'all'
-    ? references
-    : references.filter(r => r.type === filterType)
+  const filtered = references.filter(r => {
+    if (filterType !== 'all' && r.type !== filterType) return false
+    if (search) {
+      const q = search.toLowerCase()
+      const matchDesc = r.description.toLowerCase().includes(q)
+      const matchUrl = (r.url ?? '').toLowerCase().includes(q)
+      const matchTags = (r.tags as string[]).some(t => t.toLowerCase().includes(q))
+      const matchPillar = (r.pillar ?? '').toLowerCase().includes(q)
+      if (!matchDesc && !matchUrl && !matchTags && !matchPillar) return false
+    }
+    return true
+  })
 
   async function handleToggle(id: string, active: boolean) {
     setToggling(id)
@@ -79,8 +90,8 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
         )}
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex gap-2 mb-6">
+      {/* Filter tabs and search */}
+      <div className="flex gap-2 mb-6 items-center flex-wrap">
         {['all', 'visual', 'copy', 'concept'].map(type => (
           <button
             key={type}
@@ -94,6 +105,15 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
             {type === 'all' ? 'Todas' : TYPE_LABELS[type]}
           </button>
         ))}
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Buscar referências…"
+            className="pl-9"
+          />
+        </div>
       </div>
 
       {/* Grid */}
