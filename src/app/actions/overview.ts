@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { startOfMonth, subMonths, format } from 'date-fns'
+import { startOfMonth, subMonths, subDays, format } from 'date-fns'
 
 export interface OverviewData {
   kpis: {
@@ -13,6 +13,14 @@ export interface OverviewData {
     reachDelta: number | null
     pendingIdeas: number
   }
+  metaAds: {
+    totalSpend: number
+    totalClicks: number
+    totalImpressions: number
+    totalConversions: number
+    activeCampaigns: number
+    spendDelta: number | null
+  } | null
   pipelineStatus: {
     generated: number
     approved: number
@@ -139,7 +147,7 @@ export async function getOverviewData(): Promise<OverviewData> {
 
     // 4: Goals
     (async () => {
-      const monthStr = format(now, 'yyyy-MM')
+      const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
       const { data: goal } = await supabase.from('monthly_goals')
         .select('*').eq('month', monthStr).single()
       if (!goal) return null
@@ -154,14 +162,16 @@ export async function getOverviewData(): Promise<OverviewData> {
       const totalReach = perf?.reduce((s, p) => s + (p.reach || 0), 0) ?? 0
 
       const metrics = []
-      if (goal.target_engagement_rate)
-        metrics.push({ label: 'Engagement', current: Math.round(avgEng * 100) / 100, target: goal.target_engagement_rate })
-      if (goal.target_reach)
-        metrics.push({ label: 'Alcance', current: totalReach, target: goal.target_reach })
-      if (goal.target_post_frequency) {
+      if (goal.engagement_rate_target)
+        metrics.push({ label: 'Engagement', current: Math.round(avgEng * 100) / 100, target: goal.engagement_rate_target })
+      if (goal.reach_target)
+        metrics.push({ label: 'Alcance', current: totalReach, target: goal.reach_target })
+      if (goal.followers_target)
+        metrics.push({ label: 'Seguidores', current: 0, target: goal.followers_target })
+      if (goal.post_frequency) {
         const { count } = await supabase.from('posts').select('*', { count: 'exact', head: true })
           .gte('created_at', monthStart.toISOString())
-        metrics.push({ label: 'Posts', current: count ?? 0, target: goal.target_post_frequency })
+        metrics.push({ label: 'Posts', current: count ?? 0, target: goal.post_frequency })
       }
       return { month: monthStr, metrics }
     })(),
@@ -181,7 +191,59 @@ export async function getOverviewData(): Promise<OverviewData> {
       return data.map(a => ({ ...a, user_name: a.user_id ? userMap.get(a.user_id) ?? null : null }))
     })(),
 
-    // 6: Onboarding
+    // 6: Meta Ads
+    (async () => {
+      const today = format(now, 'yyyy-MM-dd')
+      const yesterday = format(subMonths(now, 0), 'yyyy-MM-dd') // today for latest
+      const { data: todaySnaps } = await supabase
+        .from('meta_campaign_snapshots')
+        .select('campaign_id, campaign_name, spend, clicks, impressions, conversions')
+        .eq('date', today)
+
+      // If no data today, try yesterday
+      const snaps = todaySnaps && todaySnaps.length > 0 ? todaySnaps : await (async () => {
+        const yesterdayStr = format(subDays(now, 1), 'yyyy-MM-dd')
+        const { data } = await supabase
+          .from('meta_campaign_snapshots')
+          .select('campaign_id, campaign_name, spend, clicks, impressions, conversions')
+          .eq('date', yesterdayStr)
+        return data ?? []
+      })()
+
+      if (!snaps || snaps.length === 0) return null
+
+      // Dedupe by campaign_id (keep first/latest)
+      const byCampaign = new Map<string, typeof snaps[0]>()
+      for (const s of snaps) {
+        if (!byCampaign.has(s.campaign_id)) byCampaign.set(s.campaign_id, s)
+      }
+      const unique = Array.from(byCampaign.values())
+
+      const totalSpend = unique.reduce((s, c) => s + c.spend, 0)
+      const totalClicks = unique.reduce((s, c) => s + c.clicks, 0)
+      const totalImpressions = unique.reduce((s, c) => s + c.impressions, 0)
+      const totalConversions = unique.reduce((s, c) => s + c.conversions, 0)
+
+      // Compare with 7 days ago for delta
+      const weekAgoStr = format(subDays(now, 7), 'yyyy-MM-dd')
+      const { data: weekAgoSnaps } = await supabase
+        .from('meta_campaign_snapshots')
+        .select('spend')
+        .eq('date', weekAgoStr)
+      const prevSpend = weekAgoSnaps?.reduce((s, c) => s + c.spend, 0) ?? 0
+      const spendDelta = prevSpend > 0 ? Math.round((totalSpend - prevSpend) / prevSpend * 100) : null
+
+      return {
+        totalSpend,
+        totalClicks,
+        totalImpressions,
+        totalConversions,
+        activeCampaigns: unique.length,
+        spendDelta,
+      }
+    })(),
+
+    // 7: Onboarding
     (async () => {
       const [{ count: brandCount }, { count: goalCount }, { count: postCount }, { count: cycleCount }] = await Promise.all([
         supabase.from('brand_context').select('*', { count: 'exact', head: true }),
@@ -198,10 +260,11 @@ export async function getOverviewData(): Promise<OverviewData> {
     })(),
   ])
 
-  const [kpis, pipeline, chart, upcoming, goals, activity, onboarding] = results
+  const [kpis, pipeline, chart, upcoming, goals, activity, metaAds, onboarding] = results
 
   return {
     kpis: kpis.status === 'fulfilled' ? kpis.value : { postsThisMonth: 0, postsDelta: null, avgEngagement: null, engagementDelta: null, totalReach: null, reachDelta: null, pendingIdeas: 0 },
+    metaAds: metaAds.status === 'fulfilled' ? metaAds.value : null,
     pipelineStatus: pipeline.status === 'fulfilled' ? pipeline.value : { generated: 0, approved: 0, published: 0, total: 0 },
     chartData: chart.status === 'fulfilled' ? chart.value : [],
     upcomingPosts: upcoming.status === 'fulfilled' ? upcoming.value : [],

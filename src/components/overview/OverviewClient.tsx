@@ -8,6 +8,7 @@ import { QuickActions } from './QuickActions'
 import { GoalsProgress } from './GoalsProgress'
 import { UpcomingPosts } from './UpcomingPosts'
 import { RecentActivity } from './RecentActivity'
+import { MetaAdsSummary } from './MetaAdsSummary'
 import { OnboardingChecklist } from './OnboardingChecklist'
 
 interface OverviewClientProps {
@@ -34,6 +35,7 @@ export function OverviewClient({ data, userId }: OverviewClientProps) {
         <div className="lg:col-span-3 space-y-6">
           <KpiCards kpis={data.kpis} />
           <EngagementChart data={data.chartData} />
+          <MetaAdsSummary metaAds={data.metaAds} />
           <PipelineStatus pipeline={data.pipelineStatus} />
         </div>
         <div className="lg:col-span-2 space-y-6">
