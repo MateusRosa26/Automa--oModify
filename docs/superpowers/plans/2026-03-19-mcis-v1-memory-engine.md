@@ -76,7 +76,10 @@ ALTER TABLE public.edit_diffs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "authenticated read" ON public.edit_diffs FOR SELECT TO authenticated USING (true);
 CREATE POLICY "authenticated write" ON public.edit_diffs FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
--- 4. Inspiration References
+-- 4. Post Performance: add finalization flag
+ALTER TABLE public.post_performance ADD COLUMN metrics_finalized boolean DEFAULT false;
+
+-- 5. Inspiration References
 CREATE TABLE public.inspiration_references (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   type text NOT NULL,
@@ -150,6 +153,11 @@ export interface InspirationReferenceRow {
 }
 ```
 
+Update `ContentFormat` type:
+```typescript
+export type ContentFormat = 'carousel' | 'collage' | 'single_image' | 'reel'
+```
+
 Update `GeneratedIdeaRow` — add after `updated_at`:
 ```typescript
   original_snapshot: Record<string, unknown> | null
@@ -161,7 +169,10 @@ Update `PostRow` — add after `creative_url`:
   instagram_post_id: string | null
 ```
 
-Update the `Database` interface `Tables` section with new tables and updated Insert/Update types.
+Update the `Database` interface `Tables` section:
+- Add `edit_diffs` and `inspiration_references` table entries
+- In `generated_ideas.Insert`, add `original_snapshot` and `channel` to the `Omit` list (they have DB defaults)
+- In `posts.Insert`, add `instagram_post_id` as optional
 
 - [ ] **Step 2: Verify build**
 
@@ -222,6 +233,17 @@ export async function createReference(data: {
 export async function toggleReference(id: string, active: boolean) {
   const supabase = await createClient()
   await supabase.from('inspiration_references').update({ active }).eq('id', id)
+  revalidatePath('/dashboard/references')
+}
+
+export async function updateReference(id: string, data: {
+  description?: string
+  url?: string
+  tags?: string[]
+  pillar?: string
+}) {
+  const supabase = await createClient()
+  await supabase.from('inspiration_references').update(data).eq('id', id)
   revalidatePath('/dashboard/references')
 }
 
@@ -416,20 +438,9 @@ import { calculateAndSaveDiffs } from '@/app/actions/edit-diffs'
 await calculateAndSaveDiffs(ideaId)
 ```
 
-- [ ] **Step 3: Populate original_snapshot in n8n Parse Copy node**
+- [ ] **Step 3: Note — original_snapshot population**
 
-In `n8n/nodes-v2/13-parse-copy.js`, add `original_snapshot` to each idea saved:
-
-Add to each result item:
-```javascript
-original_snapshot: {
-  title: idea.title,
-  copy: idea.copy,
-  hashtags: idea.hashtags,
-  cta: idea.cta,
-  slide_structure: idea.slide_structure
-}
-```
+The `original_snapshot` field is populated in the Parse Copy Multichannel node (Task 9, Step 2). This ensures every idea saved has its original state captured for diff tracking.
 
 - [ ] **Step 4: Add ANTHROPIC_API_KEY to .env.example**
 
@@ -564,7 +575,18 @@ Same as current `12-prep-copy.js` but system prompt asks for 3 Instagram + 3 Tik
 
 - [ ] **Step 2: Write Parse Copy Multichannel**
 
-Parse 6 ideas per day (3 Instagram + 3 TikTok), add `channel` field to each, include `original_snapshot`.
+Parse 6 ideas per day (3 Instagram + 3 TikTok), add `channel` field to each. Populate `original_snapshot` for every idea:
+
+```javascript
+// Inside the parse loop, for each idea:
+original_snapshot: {
+  title: idea.title,
+  copy: idea.copy,
+  hashtags: idea.hashtags,
+  cta: idea.cta,
+  slide_structure: idea.slide_structure
+}
+```
 
 - [ ] **Step 3: Commit**
 
@@ -587,6 +609,7 @@ Changes from current:
 2. Receives visual references from Agent Context Builder
 3. Palette as guide: "use brand palette as base, but prioritize the image telling the same story as the copy. Natural color variations are welcome."
 4. Strategy visual_direction from Agent 2 included
+5. **Filter Instagram only** — only generate images for ideas where `channel === 'instagram'` (TikTok is video, no generated images needed)
 
 - [ ] **Step 2: Commit**
 
@@ -689,7 +712,11 @@ git push origin master
 - `/dashboard/content` — channel tabs, instagram link input
 - `/dashboard/brand` — still works
 
-- [ ] **Step 5: Verify n8n workflows**
+- [ ] **Step 5: Update Workflow 5 (Monthly Goals)**
+
+Update the Agent Context Builder reference in Workflow 5 so Agent 0 also receives performance patterns. Copy the same `02-agent-context-builder.js` to the Load Feedback node in Workflow 5.
+
+- [ ] **Step 6: Verify n8n workflows**
 
 - Workflow 6 generates Instagram + TikTok ideas
 - Workflow 8 runs daily (or skips gracefully if no Instagram token)
