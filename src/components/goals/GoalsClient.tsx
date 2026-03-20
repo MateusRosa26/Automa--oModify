@@ -35,6 +35,10 @@ export function GoalsClient({ goals, canEdit }: GoalsClientProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!form.followers_target && !form.reach_target && !form.engagement_rate_target && !form.post_frequency) {
+      toast.error('Defina pelo menos uma meta.')
+      return
+    }
     setSaving(true)
     try {
       await upsertMonthlyGoal({
