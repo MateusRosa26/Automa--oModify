@@ -15,9 +15,9 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 const TYPE_COLORS: Record<string, string> = {
-  visual: 'bg-purple-500/20 text-purple-400',
-  copy: 'bg-blue-500/20 text-blue-400',
-  concept: 'bg-amber-500/20 text-amber-400',
+  visual: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400',
+  copy: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400',
+  concept: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400',
 }
 
 interface ReferencesClientProps {

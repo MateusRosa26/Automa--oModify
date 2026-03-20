@@ -6,11 +6,11 @@ import { ChannelTabs } from '@/components/content/ChannelTabs'
 import type { ContentCycleRow, GeneratedIdeaRow, ImageVariationRow, ContentApprovalStatus } from '@/types/database'
 
 const STATUS_COLORS: Record<string, string> = {
-  running: 'bg-blue-500/20 text-blue-400',
-  awaiting_approval: 'bg-yellow-500/20 text-yellow-400',
-  approved: 'bg-green-500/20 text-green-400',
+  running: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400',
+  awaiting_approval: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400',
+  approved: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400',
   completed: 'bg-secondary text-muted-foreground',
-  failed: 'bg-red-500/20 text-red-400',
+  failed: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400',
 }
 
 const STATUS_LABELS: Record<string, string> = {

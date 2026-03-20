@@ -16,10 +16,10 @@ const PLATFORM_ICONS: Record<string, React.ReactNode> = {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  idea: 'bg-gray-500/20 text-gray-400',
-  draft: 'bg-yellow-500/20 text-yellow-400',
-  approved: 'bg-blue-500/20 text-blue-400',
-  published: 'bg-green-500/20 text-green-400',
+  idea: 'bg-stone-100 text-stone-600 dark:bg-stone-500/20 dark:text-stone-400',
+  draft: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400',
+  approved: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400',
+  published: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400',
 }
 
 const STATUS_LABELS: Record<string, string> = {

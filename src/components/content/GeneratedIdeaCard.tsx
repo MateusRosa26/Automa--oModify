@@ -12,9 +12,9 @@ import { Button } from '@/components/ui/button'
 import type { GeneratedIdeaRow, ImageVariationRow } from '@/types/database'
 
 const APPROVAL_COLORS: Record<string, string> = {
-  pending: 'bg-yellow-500/20 text-yellow-400',
-  approved: 'bg-green-500/20 text-green-400',
-  rejected: 'bg-red-500/20 text-red-400',
+  pending: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400',
+  approved: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400',
+  rejected: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400',
 }
 
 const APPROVAL_LABELS: Record<string, string> = {
@@ -31,7 +31,7 @@ const FORMAT_LABELS: Record<string, string> = {
 }
 
 const CHANNEL_BADGES: Record<string, { label: string; className: string }> = {
-  instagram: { label: 'Instagram', className: 'bg-pink-500/20 text-pink-400' },
+  instagram: { label: 'Instagram', className: 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-400' },
   tiktok: { label: 'TikTok', className: 'bg-foreground text-background' },
 }
 
@@ -86,7 +86,7 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
                 </span>
               )}
               {idea.content_pillar && (
-                <span className="text-xs text-purple-400 bg-purple-500/20 px-2 py-0.5 rounded-full">
+                <span className="text-xs text-purple-700 bg-purple-100 dark:text-purple-400 dark:bg-purple-500/20 px-2 py-0.5 rounded-full">
                   {idea.content_pillar}
                 </span>
               )}
@@ -99,7 +99,7 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
         </div>
 
         {idea.quality_review && (
-          <div className="flex items-center gap-1.5 mt-2 text-xs text-amber-400 bg-amber-500/20 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5 mt-2 text-xs text-amber-700 bg-amber-100 border border-amber-200 dark:text-amber-400 dark:bg-amber-500/20 dark:border-amber-500/30 rounded-lg px-2.5 py-1.5">
             <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
             <span>Revisor de qualidade sinalizou alertas — veja os detalhes abaixo</span>
           </div>
@@ -130,7 +130,7 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
 
         {idea.approval_status === 'approved' && idea.promoted_post_id && (
           <div className="mt-3">
-            <div className="flex items-center gap-1.5 text-xs text-green-400">
+            <div className="flex items-center gap-1.5 text-xs text-green-700 dark:text-green-400">
               <ArrowUpRight className="w-3.5 h-3.5" />
               Promovido para calendário
             </div>
@@ -157,7 +157,7 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
           {idea.hashtags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {idea.hashtags.map((h, i) => (
-                <span key={i} className="text-xs text-blue-400 bg-blue-500/20 px-2 py-0.5 rounded-full">{h}</span>
+                <span key={i} className="text-xs text-blue-700 bg-blue-100 dark:text-blue-400 dark:bg-blue-500/20 px-2 py-0.5 rounded-full">{h}</span>
               ))}
             </div>
           )}
@@ -177,9 +177,9 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
           )}
 
           {idea.quality_review && (
-            <div className="bg-amber-500/20 border border-amber-500/30 rounded-lg p-3">
-              <p className="text-xs font-medium text-amber-400 mb-1">Alerta do Revisor de Qualidade</p>
-              <pre className="text-xs text-amber-400/80 whitespace-pre-wrap">{JSON.stringify(idea.quality_review, null, 2)}</pre>
+            <div className="bg-amber-100 border border-amber-200 dark:bg-amber-500/20 dark:border-amber-500/30 rounded-lg p-3">
+              <p className="text-xs font-medium text-amber-700 dark:text-amber-400 mb-1">Alerta do Revisor de Qualidade</p>
+              <pre className="text-xs text-amber-700/80 dark:text-amber-400/80 whitespace-pre-wrap">{JSON.stringify(idea.quality_review, null, 2)}</pre>
             </div>
           )}
 
@@ -188,13 +188,13 @@ export function GeneratedIdeaCard({ idea, images, canEdit, isRecommended }: Gene
           )}
 
           {idea.rejection_notes && (
-            <div className="bg-red-500/20 border border-red-500/30 rounded-lg p-3">
-              <p className="text-xs font-medium text-red-400 mb-1">Motivo da reprovação</p>
-              <p className="text-sm text-red-400/80">{idea.rejection_notes}</p>
+            <div className="bg-red-100 border border-red-200 dark:bg-red-500/20 dark:border-red-500/30 rounded-lg p-3">
+              <p className="text-xs font-medium text-red-700 dark:text-red-400 mb-1">Motivo da reprovação</p>
+              <p className="text-sm text-red-700/80 dark:text-red-400/80">{idea.rejection_notes}</p>
               {idea.rejection_reasons.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {idea.rejection_reasons.map((r, i) => (
-                    <span key={i} className="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full">{r}</span>
+                    <span key={i} className="text-xs bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400 px-2 py-0.5 rounded-full">{r}</span>
                   ))}
                 </div>
               )}

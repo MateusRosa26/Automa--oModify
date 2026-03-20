@@ -11,9 +11,9 @@ import type { IdeaRow, IdeaCommentRow, UserRow } from '@/types/database'
 import { updateIdeaStatus, addComment, promoteIdeaToPost } from '@/app/actions/ideas'
 
 const STATUS_COLORS: Record<string, string> = {
-  idea: 'bg-purple-500/20 text-purple-400',
-  in_development: 'bg-yellow-500/20 text-yellow-400',
-  ready: 'bg-green-500/20 text-green-400',
+  idea: 'bg-stone-100 text-stone-600 dark:bg-stone-500/20 dark:text-stone-400',
+  in_development: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400',
+  ready: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400',
 }
 
 const STATUS_LABELS: Record<string, string> = {

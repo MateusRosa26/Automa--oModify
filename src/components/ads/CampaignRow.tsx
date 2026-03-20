@@ -49,12 +49,12 @@ export function CampaignRow({ campaignId, campaignName, latest, snapshots, previ
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-foreground truncate">{campaignName}</span>
             {nearBudgetLimit && (
-              <span className="flex items-center gap-0.5 text-xs text-orange-400 bg-orange-500/20 border border-orange-500/30 px-1.5 py-0.5 rounded-full">
+              <span className="flex items-center gap-0.5 text-xs text-orange-700 bg-orange-100 border border-orange-200 dark:text-orange-400 dark:bg-orange-500/20 dark:border-orange-500/30 px-1.5 py-0.5 rounded-full">
                 <AlertTriangle className="w-3 h-3" /> Orçamento
               </span>
             )}
             {underperforming && (
-              <span className="flex items-center gap-0.5 text-xs text-red-400 bg-red-500/20 border border-red-500/30 px-1.5 py-0.5 rounded-full">
+              <span className="flex items-center gap-0.5 text-xs text-red-700 bg-red-100 border border-red-200 dark:text-red-400 dark:bg-red-500/20 dark:border-red-500/30 px-1.5 py-0.5 rounded-full">
                 <TrendingDown className="w-3 h-3" /> Baixo desempenho
               </span>
             )}

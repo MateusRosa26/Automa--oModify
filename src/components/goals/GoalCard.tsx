@@ -23,7 +23,7 @@ export function GoalCard({ goal, isCurrent }: GoalCardProps) {
           <div className="flex items-center gap-3">
             <h3 className="text-sm font-semibold text-foreground capitalize">{monthLabel}</h3>
             {isCurrent && (
-              <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full font-medium">Mês atual</span>
+              <span className="text-xs bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400 px-2 py-0.5 rounded-full font-medium">Mês atual</span>
             )}
           </div>
           <button onClick={() => setExpanded(e => !e)} className="text-muted-foreground hover:text-foreground">
@@ -72,7 +72,7 @@ export function GoalCard({ goal, isCurrent }: GoalCardProps) {
               <p className="text-xs font-medium text-muted-foreground mb-1.5">Prioridades de conteúdo</p>
               <div className="flex flex-wrap gap-1.5">
                 {goal.content_priorities.map((p, i) => (
-                  <span key={i} className="text-xs bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full">
+                  <span key={i} className="text-xs bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400 px-2 py-0.5 rounded-full">
                     {p}
                   </span>
                 ))}

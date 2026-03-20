@@ -31,15 +31,15 @@ export function EngagementChart({ data }: { data: Array<{ date: string; engageme
                 <stop offset="95%" stopColor="#C97B4B" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#292524" />
-            <XAxis dataKey="date" tick={{ fill: '#a8a29e', fontSize: 11 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: '#a8a29e', fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+            <XAxis dataKey="date" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#1c1917',
-                border: '1px solid #292524',
+                backgroundColor: 'hsl(var(--card))',
+                border: '1px solid hsl(var(--border))',
                 borderRadius: '8px',
-                color: '#fafaf9',
+                color: 'hsl(var(--card-foreground))',
                 fontSize: '12px',
               }}
             />

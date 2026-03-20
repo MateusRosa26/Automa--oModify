@@ -28,22 +28,22 @@ export function CampaignChart({ snapshots, campaignName }: CampaignChartProps) {
       </p>
       <ResponsiveContainer width="100%" height={200}>
         <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#292524" />
-          <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#a8a29e' }} />
-          <YAxis tick={{ fontSize: 11, fill: '#a8a29e' }} />
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
+          <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
           <Tooltip
             contentStyle={{
               fontSize: 12,
               borderRadius: 8,
-              border: '1px solid #292524',
-              backgroundColor: '#1c1917',
-              color: '#fafaf9',
+              border: '1px solid hsl(var(--border))',
+              backgroundColor: 'hsl(var(--card))',
+              color: 'hsl(var(--card-foreground))',
             }}
           />
           <Legend wrapperStyle={{ fontSize: 12 }} />
           <Line type="monotone" dataKey="Gasto" stroke="#C97B4B" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Alcance" stroke="#8b5cf6" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="Cliques" stroke="#22c55e" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="Alcance" stroke="hsl(var(--chart-2))" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="Cliques" stroke="hsl(var(--chart-3))" strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>
