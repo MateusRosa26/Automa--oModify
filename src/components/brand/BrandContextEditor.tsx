@@ -51,6 +51,8 @@ export function BrandContextEditor({ initialData, canEdit }: BrandContextEditorP
       setSaved(true)
       toast.success('Marca atualizada')
       setTimeout(() => setSaved(false), 3000)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao salvar. Tente novamente.')
     } finally {
       setSaving(false)
     }
