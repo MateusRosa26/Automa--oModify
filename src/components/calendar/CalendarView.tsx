@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import { toast } from 'sonner'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek,
@@ -11,6 +12,7 @@ import { PostCard } from './PostCard'
 import { CreatePostModal } from './CreatePostModal'
 import { Button } from '@/components/ui/button'
 import type { PostRow, UserRow, PostStatus } from '@/types/database'
+import { updatePost } from '@/app/actions/posts'
 
 const PLATFORMS = ['instagram', 'facebook', 'twitter', 'youtube', 'tiktok', 'linkedin']
 
@@ -28,6 +30,7 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
   const [filterAssignee, setFilterAssignee] = useState<string>('todos')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string | undefined>()
+  const [dragOverDay, setDragOverDay] = useState<string | null>(null)
 
   const days = useMemo(() => {
     if (view === 'month') {
@@ -61,6 +64,30 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
     if (!canEdit) return
     setSelectedDate(format(day, "yyyy-MM-dd'T'HH:mm"))
     setShowCreateModal(true)
+  }
+
+  async function handleDrop(e: React.DragEvent, targetDay: Date) {
+    e.preventDefault()
+    setDragOverDay(null)
+    const postId = e.dataTransfer.getData('text/plain')
+    if (!postId || !canEdit) return
+
+    const newScheduledAt = new Date(targetDay)
+    // Keep the original time, just change the date
+    const existingPost = posts.find(p => p.id === postId)
+    if (existingPost?.scheduled_at) {
+      const oldDate = new Date(existingPost.scheduled_at)
+      newScheduledAt.setHours(oldDate.getHours(), oldDate.getMinutes())
+    } else {
+      newScheduledAt.setHours(9, 0) // default to 9 AM
+    }
+
+    try {
+      await updatePost(postId, { scheduled_at: newScheduledAt.toISOString() })
+      toast.success('Post reagendado')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao reagendar.')
+    }
   }
 
   return (
@@ -177,9 +204,18 @@ export function CalendarView({ posts, users, canEdit }: CalendarViewProps) {
               <div
                 key={i}
                 onClick={() => handleDayClick(day)}
-                className={`min-h-24 p-2 border-b border-r border-border ${
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                  setDragOverDay(format(day, 'yyyy-MM-dd'))
+                }}
+                onDragLeave={() => setDragOverDay(null)}
+                onDrop={(e) => handleDrop(e, day)}
+                className={`min-h-24 p-2 border-b border-r border-border transition-colors ${
                   !isCurrentMonth ? 'bg-secondary/50' : ''
-                } ${canEdit ? 'cursor-pointer hover:bg-secondary/30' : ''}`}
+                } ${canEdit ? 'cursor-pointer hover:bg-secondary/30' : ''} ${
+                  dragOverDay === format(day, 'yyyy-MM-dd') ? 'bg-primary/10 ring-1 ring-primary/30' : ''
+                }`}
               >
                 <div className={`text-xs font-medium mb-1 w-6 h-6 flex items-center justify-center rounded-full ${
                   isToday
