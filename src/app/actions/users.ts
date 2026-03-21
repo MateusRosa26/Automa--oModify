@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
-import type { UserRole } from '@/types/database'
+import type { UserRole, AuditLogRow } from '@/types/database'
 
 export async function updateUserRole(targetUserId: string, role: UserRole) {
   const supabase = await createClient()
@@ -61,4 +61,28 @@ export async function updateUserWhatsapp(targetUserId: string, whatsapp: string)
 
   if (error) throw new Error(error.message)
   revalidatePath('/dashboard/users')
+}
+
+const AUDIT_PAGE_SIZE = 20
+
+export async function getAuditLogPaginated(offset: number = 0): Promise<{
+  logs: AuditLogRow[]
+  total: number
+}> {
+  const supabase = await createClient()
+
+  const { count } = await supabase
+    .from('audit_log')
+    .select('*', { count: 'exact', head: true })
+
+  const { data } = await supabase
+    .from('audit_log')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + AUDIT_PAGE_SIZE - 1)
+
+  return {
+    logs: (data as AuditLogRow[]) ?? [],
+    total: count ?? 0,
+  }
 }

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Plus, Eye, EyeOff, Trash2, Pencil, Search } from 'lucide-react'
-import { toggleReference, deleteReference } from '@/app/actions/inspiration-references'
+import { toggleReference, deleteReference, getReferencesPaginated } from '@/app/actions/inspiration-references'
 import { CreateReferenceModal } from './CreateReferenceModal'
 import { EditReferenceModal } from './EditReferenceModal'
 import { Button } from '@/components/ui/button'
@@ -23,17 +23,22 @@ const TYPE_COLORS: Record<string, string> = {
 }
 
 interface ReferencesClientProps {
-  references: InspirationReferenceRow[]
+  initialReferences: InspirationReferenceRow[]
+  totalCount: number
   canEdit: boolean
 }
 
-export function ReferencesClient({ references, canEdit }: ReferencesClientProps) {
+export function ReferencesClient({ initialReferences, totalCount, canEdit }: ReferencesClientProps) {
+  const [references, setReferences] = useState(initialReferences)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [filterType, setFilterType] = useState<string>('all')
   const [search, setSearch] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [toggling, setToggling] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [editingRef, setEditingRef] = useState<InspirationReferenceRow | null>(null)
+
+  const hasMore = references.length < totalCount
 
   const filtered = references.filter(r => {
     if (filterType !== 'all' && r.type !== filterType) return false
@@ -47,6 +52,18 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
     }
     return true
   })
+
+  async function handleLoadMore() {
+    setLoadingMore(true)
+    try {
+      const { references: moreRefs } = await getReferencesPaginated(references.length)
+      setReferences(prev => [...prev, ...moreRefs])
+    } catch {
+      toast.error('Erro ao carregar mais referências.')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   async function handleToggle(id: string, active: boolean) {
     setToggling(id)
@@ -123,75 +140,88 @@ export function ReferencesClient({ references, canEdit }: ReferencesClientProps)
           <p className="text-sm mt-1">Adicione inspirações para melhorar o conteúdo gerado pelos agentes</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map(ref => (
-            <div
-              key={ref.id}
-              className={`border border-border rounded-lg p-4 ${ref.active ? 'bg-card' : 'bg-secondary opacity-60'}`}
-            >
-              {/* Type badge */}
-              <div className="flex items-center justify-between mb-3">
-                <span className={`px-2 py-0.5 rounded text-xs font-medium ${TYPE_COLORS[ref.type]}`}>
-                  {TYPE_LABELS[ref.type]}
-                </span>
-                {ref.pillar && (
-                  <span className="text-xs text-muted-foreground">{ref.pillar}</span>
+        <>
+          <p className="text-sm text-muted-foreground mb-3">
+            {filtered.length} de {totalCount} referências
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.map(ref => (
+              <div
+                key={ref.id}
+                className={`border border-border rounded-lg p-4 ${ref.active ? 'bg-card' : 'bg-secondary opacity-60'}`}
+              >
+                {/* Type badge */}
+                <div className="flex items-center justify-between mb-3">
+                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${TYPE_COLORS[ref.type]}`}>
+                    {TYPE_LABELS[ref.type]}
+                  </span>
+                  {ref.pillar && (
+                    <span className="text-xs text-muted-foreground">{ref.pillar}</span>
+                  )}
+                </div>
+
+                {/* URL thumbnail */}
+                {ref.url && (
+                  <a
+                    href={ref.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-primary hover:underline block mb-2 truncate"
+                  >
+                    {ref.url}
+                  </a>
+                )}
+
+                {/* Description */}
+                <p className="text-sm text-foreground mb-3">{ref.description}</p>
+
+                {/* Tags */}
+                {ref.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mb-3">
+                    {ref.tags.map(tag => (
+                      <span key={tag} className="px-2 py-0.5 bg-secondary text-muted-foreground rounded text-xs">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Actions */}
+                {canEdit && (
+                  <div className="flex gap-2 pt-2 border-t border-border">
+                    <button
+                      onClick={() => handleToggle(ref.id, ref.active)}
+                      disabled={toggling === ref.id}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      {ref.active ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      {ref.active ? 'Desativar' : 'Ativar'}
+                    </button>
+                    <Button variant="ghost" size="icon" onClick={() => setEditingRef(ref)} aria-label="Editar referência">
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <button
+                      onClick={() => handleDelete(ref.id)}
+                      disabled={deleting === ref.id}
+                      className="flex items-center gap-1 text-xs text-red-400 hover:text-red-300"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Excluir
+                    </button>
+                  </div>
                 )}
               </div>
+            ))}
+          </div>
 
-              {/* URL thumbnail */}
-              {ref.url && (
-                <a
-                  href={ref.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-primary hover:underline block mb-2 truncate"
-                >
-                  {ref.url}
-                </a>
-              )}
-
-              {/* Description */}
-              <p className="text-sm text-foreground mb-3">{ref.description}</p>
-
-              {/* Tags */}
-              {ref.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {ref.tags.map(tag => (
-                    <span key={tag} className="px-2 py-0.5 bg-secondary text-muted-foreground rounded text-xs">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Actions */}
-              {canEdit && (
-                <div className="flex gap-2 pt-2 border-t border-border">
-                  <button
-                    onClick={() => handleToggle(ref.id, ref.active)}
-                    disabled={toggling === ref.id}
-                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    {ref.active ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                    {ref.active ? 'Desativar' : 'Ativar'}
-                  </button>
-                  <Button variant="ghost" size="icon" onClick={() => setEditingRef(ref)} aria-label="Editar referência">
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <button
-                    onClick={() => handleDelete(ref.id)}
-                    disabled={deleting === ref.id}
-                    className="flex items-center gap-1 text-xs text-red-400 hover:text-red-300"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    Excluir
-                  </button>
-                </div>
-              )}
+          {hasMore && (
+            <div className="flex justify-center pt-4">
+              <Button variant="outline" onClick={handleLoadMore} disabled={loadingMore}>
+                {loadingMore ? 'Carregando…' : `Carregar mais (${references.length}/${totalCount})`}
+              </Button>
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
 
       {showModal && (

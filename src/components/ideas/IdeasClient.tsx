@@ -6,20 +6,28 @@ import { IdeaCard } from '@/components/ideas/IdeaCard'
 import { CreateIdeaModal } from '@/components/ideas/CreateIdeaModal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { toast } from 'sonner'
+import { getIdeasPaginated, getCommentsForIdeas } from '@/app/actions/ideas'
 import type { IdeaRow, IdeaCommentRow, UserRow, IdeaStatus } from '@/types/database'
 
 interface IdeasClientProps {
-  ideas: IdeaRow[]
-  commentsByIdea: Record<string, (IdeaCommentRow & { user: Pick<UserRow, 'name'> })[]>
+  initialIdeas: IdeaRow[]
+  initialComments: Record<string, (IdeaCommentRow & { user: Pick<UserRow, 'name'> })[]>
+  totalCount: number
   canEdit: boolean
   currentUserId: string
 }
 
-export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: IdeasClientProps) {
+export function IdeasClient({ initialIdeas, initialComments, totalCount, canEdit, currentUserId }: IdeasClientProps) {
+  const [ideas, setIdeas] = useState(initialIdeas)
+  const [commentsByIdea, setCommentsByIdea] = useState(initialComments)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [filterStatus, setFilterStatus] = useState<IdeaStatus | 'todos'>('todos')
   const [filterOrigin, setFilterOrigin] = useState<string>('todos')
   const [search, setSearch] = useState('')
+
+  const hasMore = ideas.length < totalCount
 
   const filtered = ideas.filter(idea => {
     if (filterStatus !== 'todos' && idea.status !== filterStatus) return false
@@ -30,6 +38,20 @@ export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: I
     }
     return true
   })
+
+  async function handleLoadMore() {
+    setLoadingMore(true)
+    try {
+      const { ideas: moreIdeas } = await getIdeasPaginated(ideas.length)
+      const moreComments = await getCommentsForIdeas(moreIdeas.map(i => i.id))
+      setIdeas(prev => [...prev, ...moreIdeas])
+      setCommentsByIdea(prev => ({ ...prev, ...moreComments }))
+    } catch (err) {
+      toast.error('Erro ao carregar mais ideias.')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   return (
     <div>
@@ -79,7 +101,9 @@ export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: I
           <option value="ai_generated">IA gerada</option>
         </select>
 
-        <span className="text-sm text-muted-foreground">{filtered.length} ideia{filtered.length !== 1 ? 's' : ''}</span>
+        <span className="text-sm text-muted-foreground">
+          {filtered.length} de {totalCount} ideia{totalCount !== 1 ? 's' : ''}
+        </span>
       </div>
 
       {filtered.length === 0 ? (
@@ -106,6 +130,14 @@ export function IdeasClient({ ideas, commentsByIdea, canEdit, currentUserId }: I
               currentUserId={currentUserId}
             />
           ))}
+        </div>
+      )}
+
+      {hasMore && (
+        <div className="flex justify-center pt-4">
+          <Button variant="outline" onClick={handleLoadMore} disabled={loadingMore}>
+            {loadingMore ? 'Carregando…' : `Carregar mais (${ideas.length}/${totalCount})`}
+          </Button>
         </div>
       )}
 
