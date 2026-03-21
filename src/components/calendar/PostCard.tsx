@@ -61,7 +61,15 @@ export function PostCard({ post, users, canEdit }: PostCardProps) {
 
   return (
     <>
-    <div className="bg-card border border-border rounded-lg p-3 hover:ring-1 hover:ring-foreground/10 transition-shadow">
+    <div
+      draggable={canEdit}
+      onDragStart={(e) => {
+        e.stopPropagation()
+        e.dataTransfer.setData('text/plain', post.id)
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+      className={`bg-card border border-border rounded-lg p-3 hover:ring-1 hover:ring-foreground/10 transition-shadow ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''}`}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-foreground truncate">{post.title}</p>
