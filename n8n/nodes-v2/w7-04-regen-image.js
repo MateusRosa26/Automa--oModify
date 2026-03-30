@@ -28,7 +28,14 @@ const system = [
   '',
   '<output_schema>',
   'Return JSON: { "prompt": "detailed prompt in ENGLISH, 80-150 words", "negative_prompt": "string", "description_pt": "Portuguese description", "changes_made": "what changed" }',
-  '</output_schema>'
+  '</output_schema>',
+  '',
+  '<edge_cases>',
+  'If feedback is about colors/palette: use brand hex codes — Terracota (#C97B4B), Off-white (#F5F4EF), Marrom (#2D2020), Rosa (#F5D5C0).',
+  'If feedback says "too generic": add more specific Brazilian elements (azulejos, tropical plants, natural wood).',
+  'Never add detailed faces or text to images even if feedback requests it.',
+  'Keep the same variation style (editorial/collage/conceptual) unless feedback explicitly asks to change.',
+  '</edge_cases>'
 ].join('\n');
 
 const user = [

@@ -34,11 +34,24 @@ const system = [
   '',
   '<constraints>',
   'All prompts must be in English (Flux.1 performs best in English).',
-  'Include specific color hex codes from brand palette.',
+  'Include specific color hex codes from brand palette: Terracota (#C97B4B), Off-white (#F5F4EF), Marrom (#2D2020), Rosa (#F5D5C0).',
   'Specify lighting, composition, and textures.',
   'Never request: rendered text, logos, detailed faces, fast fashion aesthetics.',
   'Format: 1080x1080 Instagram square.',
-  '</constraints>'
+  'Each prompt must be 80-150 words.',
+  '</constraints>',
+  '',
+  '<edge_cases>',
+  'If visual_direction from strategist is vague/absent: use brand references (Jacquemus/Rhode for editorial, Loja Tres/Mertra for brasilidade).',
+  'If copy theme is abstract (e.g. "confianca", "autenticidade"): prefer conceptual style as variation 1.',
+  'If format is collage: all 3 variations should be composition/moodboard style — no editorial with model.',
+  'If slide_structure has 6+ slides: base prompt on slide 1 (hook) — other slides follow same visual line.',
+  'Never request detailed frontal faces — prefer silhouettes, profiles, body without face focus, or no people.',
+  '</edge_cases>',
+  '',
+  '<example_output>',
+  '[{"variation_number":1,"style":"editorial","prompt":"Editorial fashion photograph of a woman in her 30s walking through a sunlit Brazilian veranda with tropical plants, wearing a relaxed linen blazer in warm terracotta tones (#C97B4B) over a cream silk top. Golden hour natural light streaming through wooden shutters. Architecture with traditional azulejo tiles visible in background. Shot from mid-body, face partially turned away. Organic textures throughout: raw wood furniture, woven straw basket, ceramic vase. Rule of thirds composition. Soft depth of field.","negative_prompt":"ugly, deformed, blurry, low quality, text, watermark, logo, generic AI face, fast fashion aesthetic, sterile white background","description_pt":"Foto editorial em varanda brasileira com luz dourada, blazer linho terracota."}]',
+  '</example_output>'
 ].join('\n');
 
 const rank1Ideas = items.filter(i => i.json.recommendation_rank === 1 || i.json[0]?.recommendation_rank === 1);

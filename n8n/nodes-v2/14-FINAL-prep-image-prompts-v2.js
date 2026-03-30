@@ -61,11 +61,19 @@ const system = [
   '</output_format>',
   '',
   '<constraints>',
-  'Prompts in English.',
+  'Prompts in English. 80-150 words each.',
   'The image must connect to the concept and story of the copy — not just illustrate the title.',
+  'Include brand palette hex: Terracota (#C97B4B), Off-white (#F5F4EF), Marrom (#2D2020), Rosa (#F5D5C0).',
   'Never request: rendered text, logos, detailed faces, fast fashion aesthetics.',
   'Image format: 1080x1080.',
-  '</constraints>'
+  '</constraints>',
+  '',
+  '<edge_cases>',
+  'If visual_direction is vague: use Jacquemus/Rhode for editorial, Loja Tres/Mertra for brasilidade.',
+  'If theme is abstract ("confianca", "autenticidade"): prefer conceptual style as variation 1.',
+  'If format is collage: all variations should be composition/moodboard — no editorial with model.',
+  'Never request detailed frontal faces — silhouettes, profiles, or no people.',
+  '</edge_cases>'
 ].join('\n');
 
 // Give full copy + slide structure for context

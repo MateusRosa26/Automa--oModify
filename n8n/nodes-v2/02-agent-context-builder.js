@@ -40,6 +40,28 @@ const references = await this.helpers.httpRequest({
   headers
 });
 
+// ── 6. Recent cycle themes (last 2 cycles) — avoid repetition ──
+const recentIdeas = await this.helpers.httpRequest({
+  method: 'GET',
+  url: url + '/rest/v1/generated_ideas?recommendation_rank=eq.1&order=created_at.desc&limit=16&select=title,content_pillar,target_persona,format,scheduled_date,cycle_id',
+  headers
+});
+
+// Group by cycle and extract themes
+const cycleMap = {};
+for (const idea of (recentIdeas || [])) {
+  if (!cycleMap[idea.cycle_id]) cycleMap[idea.cycle_id] = [];
+  cycleMap[idea.cycle_id].push({
+    title: idea.title,
+    pillar: idea.content_pillar,
+    persona: idea.target_persona,
+    format: idea.format,
+    date: idea.scheduled_date
+  });
+}
+const recentCycles = Object.values(cycleMap).slice(0, 2);
+const recentThemes = recentCycles.flat();
+
 // ── Build Style Profile ──
 
 // Performance patterns
@@ -165,8 +187,10 @@ return [{
     visualReferences: refsByType.visual,
     copyReferences: refsByType.copy,
     conceptReferences: refsByType.concept,
+    recentThemes,
     hasPerformanceData: !!performanceInsights,
     hasEditDiffs: diffs.length > 0,
-    hasReferences: refs.length > 0
+    hasReferences: refs.length > 0,
+    hasRecentThemes: recentThemes.length > 0
   }
 }];

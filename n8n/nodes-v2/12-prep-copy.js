@@ -1,7 +1,7 @@
 // Copy Writer Agent (3) — optimized prompt, one call per day
 const items = $input.all();
 const config = $('Config').item.json;
-const feedback = $('Load Feedback').item.json.feedbackContext;
+const feedback = $('Agent Context Builder').item.json.feedbackContext;
 const brand = config.brand;
 
 const system = [
@@ -46,9 +46,27 @@ const system = [
   'Write in natural Brazilian Portuguese.',
   'Max 2200 characters per copy (Instagram limit).',
   'Each variation must have a genuinely different approach.',
-  'First carousel slide must have a strong hook.',
+  'First carousel slide must have a strong hook (max 50 chars). Intermediate slides max 150 chars.',
   'Never use fast fashion language or excessive emojis.',
-  '</constraints>'
+  '</constraints>',
+  '',
+  '<tone_per_persona>',
+  'Consciente Criativa: inspirador, storytelling, proposito, brasilidade.',
+  'Profissional Autentica: sofisticado, pratico, qualidade, exclusividade.',
+  'Pratico Exigente: direto, eficiente, duravel, sem enrolacao.',
+  '</tone_per_persona>',
+  '',
+  '<edge_cases>',
+  'If strategy has no content_hooks: create your own based on theme and strategic_angle.',
+  'If format is collage but strategy has slide_structure hints: ignore them, return slide_structure as [].',
+  'If regeneration feedback is empty/generic ("nao gostei"): change the angle and tone, keep the theme.',
+  'If target_persona is not one of the 3 valid personas: default to Consciente Criativa.',
+  'If copy exceeds 2200 chars: trim from the end, never cut the opening hook.',
+  '</edge_cases>',
+  '',
+  '<example_output>',
+  '[{"recommendation_rank":1,"title":"Voce usa 20% do seu guarda-roupa 80% do tempo","copy":"E se cada peca fosse pensada pra isso?\\n\\nA gente selecionou 5 pecas de marcas brasileiras que fazem a transicao do zoom pro brinde sem pedir licenca.\\n\\nTodas tem algo em comum: foram desenhadas com intencao.\\n\\nDesliza pra conhecer cada uma →","hashtags":["#modifybr","#modaautoral","#outono2026","#modabrasileira","#lookdodia"],"cta":"Salva esse post e visita o link na bio","format":"carousel","content_pillar":"Descoberta","target_persona":"Profissional Autentica","slide_structure":[{"slide":1,"text":"Voce usa 20% do guarda-roupa 80% do tempo","visual_note":"Flat lay 5 pecas, fundo madeira"},{"slide":2,"text":"Peca 1 — blazer de linho que respira","visual_note":"Blazer cenario escritorio"},{"slide":3,"text":"Todas na Modify. Link na bio.","visual_note":"Composicao final paleta terracota"}],"approach_description":"Curadoria pratica com storytelling de funcionalidade."}]',
+  '</example_output>'
 ].join('\n');
 
 return items.map(item => {

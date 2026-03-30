@@ -2,7 +2,8 @@
 const research = $input.first().json.research;
 const goals = $('Fetch Current Goals').item.json;
 const config = $('Config').item.json;
-const feedback = $('Load Feedback').item.json.feedbackContext;
+const feedback = $('Agent Context Builder').item.json.feedbackContext;
+const recentThemes = $('Agent Context Builder').item.json.recentThemes || [];
 const brand = config.brand;
 
 const system = [
@@ -39,7 +40,19 @@ const system = [
   'Each persona must appear at least twice.',
   'Prefer Tuesday, Wednesday, Thursday, Saturday for posting.',
   'Align with relevant dates from the research.',
-  '</constraints>'
+  'Do NOT repeat themes or angles used in recent cycles (see recent_themes in data).',
+  '</constraints>',
+  '',
+  '<edge_cases>',
+  'If no relevant dates in period: distribute posts evenly, focus on prioritized pillars.',
+  'If a high-relevance date falls on Sunday/Monday (low engagement): publish on nearest prior/next day.',
+  'If post_frequency from goals differs from 7-8, adapt to 7-8 and note in first slot reasoning.',
+  'If two prioritized pillars are very similar, diversify with a 3rd pillar to avoid monotony.',
+  '</edge_cases>',
+  '',
+  '<example_output>',
+  '[{"date":"2026-05-01","day_of_week":"quinta","pillar":"Comunidade","format":"collage","theme_hint":"O trabalho invisivel por tras de cada peca autoral","target_persona":"Consciente Criativa","reasoning":"Dia do Trabalho — conectar com valorizacao dos criadores."}]',
+  '</example_output>'
 ].join('\n');
 
 const user = [
@@ -48,6 +61,7 @@ const user = [
   '<monthly_goals>' + JSON.stringify(goals) + '</monthly_goals>',
   '<period>' + config.cycleStart + ' to ' + config.cycleEnd + '</period>',
   '<feedback_history>' + feedback + '</feedback_history>',
+  '<recent_themes>' + JSON.stringify(recentThemes) + '</recent_themes>',
   '</data>',
   '',
   'Create the editorial calendar.'

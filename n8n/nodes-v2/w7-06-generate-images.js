@@ -19,7 +19,20 @@ const system = [
   '[{ "variation_number": 1, "style": "editorial", "prompt": "ENGLISH prompt 80-150 words", "negative_prompt": "string" },',
   ' { "variation_number": 2, "style": "collage", "prompt": "...", "negative_prompt": "..." },',
   ' { "variation_number": 3, "style": "conceptual", "prompt": "...", "negative_prompt": "..." }]',
-  '</output_schema>'
+  '</output_schema>',
+  '',
+  '<constraints>',
+  'Include brand palette hex codes: Terracota (#C97B4B), Off-white (#F5F4EF), Marrom (#2D2020), Rosa (#F5D5C0).',
+  'Never request: rendered text, logos, detailed faces, fast fashion aesthetics.',
+  'Each prompt 80-150 words in English. Specify lighting, composition, textures.',
+  '</constraints>',
+  '',
+  '<edge_cases>',
+  'If content_pillar is abstract (e.g. "Confianca", "Transparencia"): prefer conceptual style as variation 1.',
+  'If format is collage: all 3 variations should be composition/moodboard — no editorial with model.',
+  'Never request detailed frontal faces — silhouettes, profiles, or no people.',
+  'If idea has no copy (promoted before copy was written): base prompts on title and pillar only.',
+  '</edge_cases>'
 ].join('\n');
 
 const user = '<data><content>Title: ' + idea.title + '\nPillar: ' + idea.content_pillar + '\nFormat: ' + idea.format + '</content></data>\n\nCreate 3 image prompts.';

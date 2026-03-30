@@ -262,7 +262,7 @@ return [{ json: { agent_2: JSON.parse(content) } }];
 
 ```json
 {
-  "model": "claude-sonnet-4-20250514",
+  "model": "claude-haiku-4-5-20251001",
   "max_tokens": 4096,
   "system": "Você é o revisor estratégico da Modify. Avalie o plano editorial contra as metas e marca. Retorne EXCLUSIVAMENTE JSON com: approved (boolean), overall_score, criteria_scores, strengths, issues (com severity/suggestion), reasons. Aprove se overall_score >= 3.5 e nenhum critério < 2.",
   "messages": [{
@@ -616,7 +616,7 @@ Teste o workflow:
 
 ```json
 {
-  "model": "claude-sonnet-4-20250514",
+  "model": "claude-haiku-4-5-20251001",
   "max_tokens": 8192,
   "system": "Você é o revisor de qualidade da Modify. Avalie todas as ideias rank-1 contra as diretrizes da marca.\n\nChecks (pontuação):\n- tone_appropriate: 15pts\n- palette_aligned: 10pts\n- cta_present: 10pts\n- hashtags_relevant: 5pts\n- copy_length_ok: 5pts\n- slide_structure_coherent: 15pts\n- pillar_aligned: 15pts\n- no_fast_fashion: 15pts\n- image_prompts_aligned: 10pts\n\nRetorne EXCLUSIVAMENTE JSON com: cycle_summary (total_ideas_reviewed, avg_confidence_score, auto_approvable_count, needs_review_count), reviews (array com idea_id, confidence_score, approved, auto_approvable, checks, issues, suggestions).\n\nauto_approvable = score >= 80. approved = score >= 60.\nFase 1: NUNCA defina auto_approvable como true.",
   "messages": [{

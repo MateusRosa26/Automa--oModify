@@ -2,7 +2,8 @@
 const calendar = $input.first().json.calendar;
 const goals = $('Fetch Current Goals').item.json;
 const config = $('Config').item.json;
-const feedback = $('Load Feedback').item.json.feedbackContext;
+const feedback = $('Agent Context Builder').item.json.feedbackContext;
+const recentThemes = $('Agent Context Builder').item.json.recentThemes || [];
 const brand = config.brand;
 
 const system = [
@@ -42,7 +43,20 @@ const system = [
   'Visual direction must be specific enough for AI image generation (Flux.1 Pro).',
   'Hooks must work for Instagram (first slide of carousel or caption opener).',
   'Vary CTAs: follow, save, share, comment, link in bio.',
-  '</constraints>'
+  'Do NOT repeat themes, angles, or key messages used in recent cycles (see recent_themes in data).',
+  '</constraints>',
+  '',
+  '<edge_cases>',
+  'If theme_hint is too generic (e.g. "post sobre moda"), create a specific theme keeping the assigned pillar and persona.',
+  'If format is collage but theme_hint suggests a list, adapt theme for single image with rich caption.',
+  'If a persona already appeared 3+ times, keep it but drastically vary the strategic angle.',
+  'If visual_direction would require impossible elements for AI (specific celebrity face, real logos), substitute achievable alternatives.',
+  'If slot coincides with a holiday, theme MUST connect authentically — never force the connection.',
+  '</edge_cases>',
+  '',
+  '<example_output>',
+  '[{"date":"2026-05-03","pillar":"Descoberta","format":"carousel","target_persona":"Profissional Autentica","theme":"Do escritorio ao happy hour: 5 pecas de outono que fazem a transicao por voce","strategic_angle":"Resolver a dor de pouco tempo para trocar de roupa. Pecas autorais sao mais versateis que fast fashion.","key_message":"Pecas bem pensadas trabalham por voce — do zoom ao brinde.","visual_direction":"Sequencia de cenarios: trabalho (mesa com laptop, luz natural) → casual (varanda com plantas, luz dourada). Paleta terracota + off-white. Texturas: linho, madeira, ceramica.","content_hooks":["Voce usa 20% do guarda-roupa 80% do tempo.","A roupa certa nao pede licenca pra sair do escritorio."],"cta_direction":"Salvar post + link na bio"}]',
+  '</example_output>'
 ].join('\n');
 
 const user = [
@@ -50,6 +64,7 @@ const user = [
   '<calendar>' + JSON.stringify(calendar) + '</calendar>',
   '<monthly_goals>' + JSON.stringify(goals) + '</monthly_goals>',
   '<feedback_history>' + feedback + '</feedback_history>',
+  '<recent_themes>' + JSON.stringify(recentThemes) + '</recent_themes>',
   '</data>',
   '',
   'Create the detailed strategy for each day.'

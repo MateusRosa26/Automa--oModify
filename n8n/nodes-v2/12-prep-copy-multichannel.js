@@ -93,11 +93,24 @@ const system = [
   '<constraints>',
   'Write in natural Brazilian Portuguese.',
   'Each variation must have a genuinely different approach.',
-  'Instagram: first carousel slide must have a strong hook.',
+  'Instagram: first carousel slide must have a strong hook (max 50 chars). Intermediate slides max 150 chars.',
   'TikTok: first 3 seconds must have an irresistible hook (question, bold statement, or surprising fact).',
   'Never use fast fashion language or excessive emojis.',
   'Both channels should tell the same core story but adapted for each format.',
-  '</constraints>'
+  '</constraints>',
+  '',
+  '<tone_per_persona>',
+  'Consciente Criativa: inspirador, storytelling, proposito, brasilidade.',
+  'Profissional Autentica: sofisticado, pratico, qualidade, exclusividade.',
+  'Pratico Exigente: direto, eficiente, duravel, sem enrolacao.',
+  '</tone_per_persona>',
+  '',
+  '<edge_cases>',
+  'If strategy has no content_hooks: create your own based on theme and strategic_angle.',
+  'If format is collage: return slide_structure as [] for Instagram.',
+  'If feedback is empty/generic: change angle and tone, keep theme.',
+  'If copy exceeds 2200 chars: trim from end, never cut the opening hook.',
+  '</edge_cases>'
 ].join('\n');
 
 return items.map(item => {

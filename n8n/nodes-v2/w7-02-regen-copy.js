@@ -28,7 +28,14 @@ const system = [
   '<output_schema>',
   'Return JSON: { "title": string, "copy": string (max 2200 chars), "hashtags": [string], "cta": string, "slide_structure": array or [], "changes_made": "what you changed and why" }',
   'hashtags must be an array of strings.',
-  '</output_schema>'
+  '</output_schema>',
+  '',
+  '<edge_cases>',
+  'If feedback is empty/generic ("nao gostei"): change angle and tone, keep theme.',
+  'If copy exceeds 2200 chars after edits: trim from end, never cut opening hook.',
+  'Keep what worked in previous version — only fix what was flagged.',
+  'In changes_made, explain specifically what changed and why.',
+  '</edge_cases>'
 ].join('\n');
 
 const user = [

@@ -96,7 +96,16 @@ const system = [
   'Be objective — flag real problems, not perfectionism.',
   'Issues must be actionable with clear fix.',
   'Do not block content for minor style preferences.',
-  '</constraints>'
+  'Block for: wrong tone, fast fashion vibes, missing CTA, off-palette, off-pillar.',
+  '</constraints>',
+  '',
+  '<edge_cases>',
+  'If score is 55-65 (borderline): approve but list all suggestions — operator decides.',
+  'If ideas array is empty: return cycle_summary with all counters at zero, empty reviews.',
+  'If image_prompts not available: mark image_prompts_ok as pass with note "Prompts nao disponiveis".',
+  'If all ideas share the same pillar: flag as medium-severity issue in the first review.',
+  'If slide_structure is empty for a carousel format: mark slide_structure_ok as fail.',
+  '</edge_cases>'
 ].join('\n');
 
 const user = [
@@ -108,7 +117,7 @@ const user = [
 ].join('\n');
 
 const body = {
-  model: 'claude-sonnet-4-20250514',
+  model: 'claude-haiku-4-5-20251001', // Reviewer agent — structured scoring, Haiku is sufficient
   max_tokens: 4000,
   system: system,
   messages: [{ role: 'user', content: user }]
